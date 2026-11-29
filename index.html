@@ -295,6 +295,19 @@ body.day .wrow img{filter:saturate(.9) brightness(1)}
 .pcol{min-width:0}
 @media(min-width:700px){.pgrid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.pcol .news{width:138px}}
 /* ---------- iPad e schermi larghi ---------- */
+/* togliere brani dai Wrapped */
+.wrlist{overflow:hidden}
+.trk.wrsw{position:relative;touch-action:pan-y;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .18s ease;background:var(--bg2)}
+.trk.wrsw.wrdrag{transition:none}
+.wrdel{position:absolute;top:0;bottom:0;left:100%;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-weight:700;font-size:12.5px;background:linear-gradient(135deg,#d4554a,#a8362d);border-radius:0 14px 14px 0}
+.wrdel svg{width:20px;height:20px}
+.wrx{display:none;flex:none;width:30px;height:30px;border-radius:50%;place-items:center;color:#fff;background:#c2473d;box-shadow:0 4px 12px rgba(194,71,61,.35);opacity:0;transition:opacity .18s}
+
+.wrt2{display:none}@media(hover:hover) and (pointer:fine){.wrt1{display:none}.wrt2{display:inline}.wrsw .wrx{display:grid}.wrsw:hover .wrx{opacity:1}.wrdel{display:none}}
+.trk.wrgone{opacity:0;transform:translateX(-110%)!important;transition:opacity .3s,transform .3s}
+.wrundo{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:300;display:flex;align-items:center;gap:14px;padding:11px 12px 11px 18px;border-radius:16px;background:rgba(20,18,15,.94);border:1px solid rgba(214,179,106,.4);color:#f4efe4;font-size:13.5px;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:min(92vw,440px);transition:opacity .3s}
+.wrundo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wrundo button{flex:none;font-weight:700;color:#1a130a;background:linear-gradient(120deg,#fff1c9,#e2bb6a);padding:7px 14px;border-radius:99px}
+.wrhid{margin-top:22px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card)}.wrhid summary{cursor:pointer;color:var(--gold);font-weight:600;font-size:14px}
 /* biglietti «Vicino a te» */
 .tix{display:flex;width:272px;min-height:122px;border-radius:16px;background:linear-gradient(135deg,rgba(214,179,106,.2),var(--card) 62%);border:1px solid rgba(214,179,106,.5);color:var(--tx);box-shadow:var(--shadow);overflow:hidden}
 .tix.prio{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(214,179,106,.18)}
@@ -373,7 +386,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.78';
+const VER='1.79';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -385,7 +398,7 @@ const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','ag
 const MES3=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 
 /* ---------- icons ---------- */
-const I={
+const I={wrx:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>',
 home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
 search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
 mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
@@ -631,7 +644,42 @@ function spBtn(a,t){return `<a class="play" style="background:rgba(30,215,96,.15
 function trackCover(a,t){const ar=a.split(', ')[0];const tt=t.replace(/\s*[\(\[].*?[\)\]]\s*/g,' ').replace(/\s+-\s+.*$/,'').trim();
 return cached('tc2:'+ar+'|'+tt,60*DAY,async()=>{for(const q of[`${ar} ${tt}`,`artist:"${ar}" track:"${tt}"`,`${tt}`]){try{const d=await dz('search/track?limit=5&q='+enc(q));const L=(d&&d.data)||[];
 const m=L.find(x=>norm(x.artist?.name)===norm(ar))||(q===tt?null:L[0]);if(m&&dzImg(m.album?.cover_medium))return m.album.cover_medium}catch(e){}}return ''}).catch(()=>'')}
-function wrTracks(w){return (w.pl||w.tr||[]).map(x=>({t:x.t,a:x.a,img:x.img||'',p:x.p}))}
+/* brani tolti dai Wrapped (per esempio ascolti di altri): spariscono da tutti gli anni e da «Tutti i miei Wrapped» */
+const wrKey=t=>norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);
+const wrHidden=k=>(S.wrHide||{})[k]?.h===1;
+function wrTracks(w){return (w.pl||w.tr||[]).filter(x=>!wrHidden(wrKey(x))).map(x=>({t:x.t,a:x.a,img:x.img||'',p:x.p}))}
+/* scorri a sinistra → «Elimina»; scorrendo fino in fondo il brano va via subito */
+function wrSwipe(root){let open=null;const W=96;const close=r=>{if(r){r.style.transform='';r.classList.remove('wropen')}if(open===r)open=null};
+root.addEventListener('click',e=>{const r=e.target.closest('.trk.wrsw');if(r&&Date.now()-(+r.dataset.sw||0)<450){e.stopPropagation();e.preventDefault();return}
+if(open&&!e.target.closest('.wrdel')){const o=open;close(o);if(r===o){e.stopPropagation();e.preventDefault()}}},true);
+root.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const r=e.target.closest('.trk.wrsw');if(!r||e.target.closest('.wrdel'))return;
+const x0=e.clientX,y0=e.clientY,base=r.classList.contains('wropen')?-W:0;let dx=base,drag=false,dead=false;
+const mv=ev=>{const mx=ev.clientX-x0,my=ev.clientY-y0;if(!drag&&!dead){if(Math.abs(my)>9&&Math.abs(my)>Math.abs(mx)){dead=true;return}if(Math.abs(mx)>9){drag=true;r.classList.add('wrdrag');if(open&&open!==r)close(open)}}
+if(!drag)return;dx=Math.min(0,Math.max(-r.offsetWidth*.85,base+mx));r.style.transform=`translateX(${dx}px)`};
+const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(!drag)return;r.classList.remove('wrdrag');r.dataset.sw=Date.now();
+if(dx<-r.offsetWidth*.55){wrHideTrack(r)}else if(dx<-W*.45){r.style.transform=`translateX(-${W}px)`;r.classList.add('wropen');open=r}else close(r)};
+addEventListener('pointermove',mv,{passive:true});addEventListener('pointerup',up);addEventListener('pointercancel',up)})}
+window.wrHideTrack=function(b){const row=b.closest('.trk');const k=row.dataset.k;const t={t:row.dataset.t,a:row.dataset.a};S.wrHide=S.wrHide||{};S.wrHide[k]={t:t.t,a:t.a,h:1,u:Date.now()};save();
+row.classList.remove('wropen');row.classList.add('wrgone');setTimeout(()=>row.style.display='none',320);wrUndo(t,()=>{S.wrHide[k]={t:t.t,a:t.a,h:0,u:Date.now()};save();row.style.display='';row.style.transform='';row.classList.remove('wrgone');wrSpotifyRestore()});wrSpotifyRemove(k)};
+function wrUndo(t,fn){document.querySelectorAll('.wrundo').forEach(e=>e.remove());const d=document.createElement('div');d.className='wrundo';d.innerHTML=`<span>Tolto «${esc(t.t)}» dai Wrapped</span><button>Annulla</button>`;d.querySelector('button').onclick=()=>{fn();d.remove()};document.body.appendChild(d);setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),300)},6000)}
+window.wrRestore=function(b){const row=b.closest('.trk');const k=row.dataset.k;const o=(S.wrHide||{})[k];if(!o)return;S.wrHide[k]={...o,h:0,u:Date.now()};save();row.remove();toast('Rimesso nei Wrapped: «'+o.t+'»');wrSpotifyRestore()};
+/* anche sulla playlist Spotify «Tutti i miei Wrapped» */
+async function wrSpotifyRemove(k){if(!S.settings.allPl||!K.spOk2)return;try{const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const id=S.settings.allPl;const U=[];
+for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,ok2=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok)break;ok2=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(t&&t.uri&&norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name)===k)U.push(t.uri)});u=j.next;n++}if(ok2)break}
+if(!U.length)return;const body=JSON.stringify({items:U.map(uri=>({uri})),tracks:U.map(uri=>({uri}))});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'DELETE',headers:H,body});if(!r.ok)await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'DELETE',headers:H,body})}catch(e){}}
+/* brani tolti a mano dalla playlist su Spotify: l'app se ne accorge e li toglie anche dai Wrapped */
+function wrDetect(id,ks){const prev=K.wrPl&&K.wrPl.id===id?K.wrPl.k:null;const A={};Object.values(S.wrapped||{}).forEach(w=>(w.pl||w.tr||[]).forEach(t=>{const k=wrKey(t);if(!A[k])A[k]=t}));
+let gone=[];if(prev&&ks.size)gone=prev.filter(k=>A[k]&&!ks.has(k)&&!wrHidden(k));
+const cap=Math.max(15,Math.round((prev||[]).length*.1));let n=0;
+if(gone.length&&gone.length<=cap){S.wrHide=S.wrHide||{};gone.forEach(k=>{S.wrHide[k]={t:A[k].t,a:A[k].a,h:1,sp:1,u:Date.now()};n++});save();
+toast(n===1?`«${A[gone[0]].t}» tolto anche dai Wrapped`:`${n} brani tolti anche dai Wrapped`)}
+K.wrPl={id,k:[...ks].filter(k=>A[k]&&!wrHidden(k))};saveKeys();return n}
+async function wrSpotifyCheck(force=false){if(!S.settings.allPl||!K.spOk2||!K.spRef)return 0;if(!force&&Date.now()-(K.wrChk||0)<5*60000)return 0;K.wrChk=Date.now();saveKeys();
+try{const tok=await spToken();if(!tok)return 0;const H={Authorization:'Bearer '+tok};const id=S.settings.allPl;const ks=new Set();let ok=false;
+for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,got=false,bad=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok){bad=true;break}got=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(t&&t.name)ks.add(norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name))});u=j.next;n++}
+if(got){ok=!bad&&!u;break}ks.clear()}
+return ok?wrDetect(id,ks):0}catch(e){return 0}}
+function wrSpotifyRestore(){if(S.settings.allPl&&K.spOk2)syncAllWrapped(allWrapped(),null,true).catch(()=>{})}
 function fillCovers(root){const els=[...root.querySelectorAll('[data-tc]')];els.forEach(el=>{try{const [a,t]=JSON.parse(el.dataset.tc);el.style.backgroundColor=`hsl(${hue(t)},32%,24%)`}catch(e){}});
 const q=[];let busy=0;const run=()=>{while(busy<3&&q.length){const el=q.shift();if(!el.isConnected||el.dataset.done)continue;el.dataset.done=1;busy++;const [a,t]=JSON.parse(el.dataset.tc);
 trackCover(a,t).then(u=>{if(u&&el.isConnected){const im=new Image();im.onload=()=>{el.style.backgroundImage=`url("${u}")`;el.classList.add('ok')};im.src=u}}).finally(()=>{busy--;run()})}};
@@ -1119,7 +1167,7 @@ w.art=top(o.A,'ms').map(x=>({n:x.n,min:Math.round(x.ms/60000),p:x.p}));w.tr=top(
 const keep={};Object.entries(PL).forEach(([k,v])=>{if(v>=3)keep[k]=v});idb.set('plays',keep);S.playsAt=Date.now();save();toast(`Fatto: ${Object.keys(Y).length} anni di ascolti`);coltab='w';go('collezione');render()};
 function vWrapped(y){const w=(S.wrapped||{})[y];if(!w)return;const T=wrTracks(w);const one=T[0];
 const tile=(x,cls='wtile')=>x?`<div class="${cls} ${x.img?'ok':''}" ${x.img?`style="background-image:url('${esc(x.img)}')"`:`data-tc='${esc(JSON.stringify([x.a,x.t]))}'`}></div>`:'<div class="wtile"></div>';
-const row=(t,i)=>`<div class="trk"><span class="no" style="font-family:var(--serif);font-size:${i<3?19:14}px;color:${i<3?'var(--gold)':'var(--mu)'};width:24px">${i+1}</span><div style="width:44px;height:44px;border-radius:6px;overflow:hidden;flex:none">${tile(t,'wtile')}</div><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.a)}${t.p?' · '+t.p+' ascolti':''}</span></span><button class="play" data-a="${esc(t.a.split(', ')[0])}" data-t="${esc(t.t)}" onclick="playPrev(this)">${I.play}</button>${spBtn(t.a.split(', ')[0],t.t)}</div>`;
+const row=(t,i)=>`<div class="trk wrsw" data-k="${esc(wrKey(t))}" data-t="${esc(t.t)}" data-a="${esc(t.a)}"><span class="no" style="font-family:var(--serif);font-size:${i<3?19:14}px;color:${i<3?'var(--gold)':'var(--mu)'};width:24px">${i+1}</span><div style="width:44px;height:44px;border-radius:6px;overflow:hidden;flex:none">${tile(t,'wtile')}</div><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.a)}${t.p?' · '+t.p+' ascolti':''}</span></span><button class="play" data-a="${esc(t.a.split(', ')[0])}" data-t="${esc(t.t)}" onclick="playPrev(this)">${I.play}</button>${spBtn(t.a.split(', ')[0],t.t)}<button class="wrx" onclick="wrHideTrack(this)" aria-label="Togli dai Wrapped" title="Togli dai Wrapped">${I.wrx}</button><button class="wrdel" onclick="wrHideTrack(this)">${I.wrx}Elimina</button></div>`;
 const s=sheet(`<div style="position:relative;margin:-20px -18px 0;height:250px;overflow:hidden;border-radius:24px 24px 0 0"><div style="position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr)">${Array.from({length:8},(_,i)=>tile(T[i])).join('')}</div>
 <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.1),rgba(0,0,0,.35) 45%,var(--bg2))"></div>
 <div style="position:absolute;left:18px;bottom:14px;color:#fff"><div style="color:#f2dca4;font-weight:700;letter-spacing:.16em;text-transform:uppercase;font-size:11px">${y==='sempre'?'I miei brani più ascoltati':'Il mio anno in musica'}</div><div style="font-family:var(--serif);font-size:${y==='sempre'?48:60}px;line-height:1">${y==='sempre'?'Di sempre':y}</div></div>
@@ -1127,15 +1175,15 @@ ${w.pl?`<button onclick="playWrapped('${y}')" style="position:absolute;right:18p
 ${one?`<div class="card" style="display:flex;gap:14px;align-items:center;margin-top:16px;padding:12px;background:linear-gradient(135deg,rgba(214,179,106,.18),var(--card))"><div style="width:84px;height:84px;border-radius:10px;overflow:hidden;flex:none;box-shadow:var(--shadow)">${tile(one)}</div><div style="flex:1;min-width:0"><div style="color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase">${y==='sempre'?'Il mio brano più ascoltato':'Il brano dell\'anno'}</div><div style="font-family:var(--serif);font-size:21px;line-height:1.15;margin-top:3px">${esc(one.t)}</div><div class="small muted">${esc(one.a)}</div></div><div style="display:flex;flex-direction:column;gap:8px"><button class="play" data-a="${esc(one.a.split(', ')[0])}" data-t="${esc(one.t)}" onclick="playPrev(this)">${I.play}</button>${spBtn(one.a.split(', ')[0],one.t)}</div></div>`:''}
 ${w.min!=null?`<div class="stats" style="margin-top:14px"><div class="stat"><b>${w.min.toLocaleString('it-IT')}</b><span>minuti di ascolto</span></div><div class="stat"><b>${w.nart.toLocaleString('it-IT')}</b><span>artisti diversi</span></div><div class="stat"><b>${w.ntr.toLocaleString('it-IT')}</b><span>brani diversi</span></div><div class="stat"><b>${w.days}</b><span>giorni con musica</span></div></div>`:''}
 ${(()=>{const c={};T.forEach(t=>{const a=t.a.split(', ')[0];c[a]=(c[a]||0)+1});const top=w.art?w.art.slice(0,8).map(a=>[a.n,a.min+' min']):Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([a,n])=>[a,n+(n===1?' brano':' brani')]);return top.length?`<div class="sec"><h2>${y==='sempre'?'I miei artisti':'Gli artisti dell\'anno'}</h2></div><div class="hscroll">${top.map(([n,l])=>`<button class="av" onclick='openArtist(${esc(JSON.stringify(n))})'>${avatar(n)}<div class="n">${esc(n)}</div><div class="small muted" style="font-size:10.5px">${l}</div></button>`).join('')}</div>`:''})()}
-${T.length?`<div class="sec"><h2>${w.pl?esc(w.plName||'I brani del '+y):'I brani più ascoltati'}</h2><span class="small muted">${T.length}</span></div>${T.map(row).join('')}`:''}
+${T.length?`<div class="sec"><h2>${w.pl?esc(w.plName||'I brani del '+y):'I brani più ascoltati'}</h2><span class="small muted">${T.length}</span></div><div class="wrlist">${T.map(row).join('')}</div><p class="small muted wrtip"><span class="wrt1">Scorri un brano verso sinistra per toglierlo</span><span class="wrt2">Passa sopra un brano e premi il segno meno per toglierlo</span> dai Wrapped.</p>`:''}
 ${w.alb?`<div class="sec"><h2>Gli album dell'anno</h2></div>${w.alb.slice(0,10).map((t,i)=>`<div class="trk"><span class="no">${i+1}</span><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.a)} · ${t.min} minuti</span></span></div>`).join('')}`:''}`);
-fillCovers(s)}
+fillCovers(s);wrSwipe(s)}
 window.playWrapped=async function(y){const w=(S.wrapped||{})[y];if(!w)return;let id=w.plId;
 if(!id&&w.plName){const tok=await spToken();if(tok){try{let u='https://api.spotify.com/v1/me/playlists?limit=50',n=0;while(u&&n<10&&!id){const r=await fetch(u,{headers:{Authorization:'Bearer '+tok}});if(!r.ok)break;const j=await r.json();const m=(j.items||[]).find(p=>p&&p.name===w.plName);if(m)id=m.id;u=j.next;n++}
 if(id){w.plId=id;save()}}catch(e){}}}
 if(id)location.href=`https://open.spotify.com/playlist/${id}`;else{toast(K.spRef?'Playlist non trovata: la cerco su Spotify':'Collega Spotify per aprirla direttamente');setTimeout(()=>location.href=`https://open.spotify.com/search/${enc(w.plName||('Wrapped '+y))}/playlists`,900)}};
 function allWrapped(){const W=Object.entries(S.wrapped||{});const M={};
-W.forEach(([y,w])=>(w.pl||w.tr||[]).forEach((t,i)=>{const k=norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);if(!k||k==='|')return;const o=M[k]||(M[k]={t:t.t,a:t.a,img:t.img||'',u:t.u||'',ry:t.ry||'',years:[],best:999});if(!o.ry&&t.ry)o.ry=t.ry;if(!o.years.includes(y))o.years.push(y);o.best=Math.min(o.best,i);if(!o.u&&t.u)o.u=t.u;if(!o.img&&t.img)o.img=t.img}));
+W.forEach(([y,w])=>(w.pl||w.tr||[]).forEach((t,i)=>{const k=norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);if(!k||k==='|'||wrHidden(k))return;const o=M[k]||(M[k]={t:t.t,a:t.a,img:t.img||'',u:t.u||'',ry:t.ry||'',years:[],best:999});if(!o.ry&&t.ry)o.ry=t.ry;if(!o.years.includes(y))o.years.push(y);o.best=Math.min(o.best,i);if(!o.u&&t.u)o.u=t.u;if(!o.img&&t.img)o.img=t.img}));
 return Object.values(M).sort((a,b)=>b.years.length-a.years.length||a.best-b.best)}
 window.vAllWrapped=async function(){const L=allWrapped();const PLS=(await idb.get('plays'))||null;if(PLS)L.forEach(t=>{t.pc=PLS[norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0])]||0});const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Tutti i miei Wrapped</div><h1 style="font-size:34px;margin:4px 0 6px">${L.length} brani</h1>
 <p class="small muted" style="line-height:1.5;margin:0 0 12px">Tutti i brani di tutte le tue playlist Wrapped, una volta sola. In cima quelli presenti in più anni.${PLS?' Gli ascolti vengono dalla tua cronologia Spotify.':' Per vedere quante volte hai ascoltato ogni brano carica la cronologia Spotify in "I miei anni".'}</p>
@@ -1143,9 +1191,11 @@ window.vAllWrapped=async function(){const L=allWrapped();const PLS=(await idb.ge
 <div id="spst" class="small muted" style="margin-top:8px"></div>
 <div id="awbox" class="awbox"><div class="sbox">${I.search}<input id="awq" type="search" placeholder="Brano o artista…" autocomplete="off"></div><button id="awx" class="awx" aria-label="Chiudi ricerca">✕</button></div>
 <div id="awres" class="small" style="margin:2px 0 4px"></div>
-<div style="margin-top:6px">${L.map((t,i)=>{const yy=t.years.filter(y=>y!=='sempre').sort();const nw=t.years.length;return `<div class="trk" data-k="${esc(norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]))}" data-s="${esc(norm(t.t)+' '+norm(t.a))}" data-ar="${esc(t.a)}" data-n="${t.years.length}"><span class="no">${i+1}</span><div style="width:50px;height:50px;border-radius:7px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)"><div class="wtile ${t.img?'ok':''}" ${t.img?`style="background-image:url('${esc(t.img)}')"`:`data-tc='${esc(JSON.stringify([(t.a||'').split(', ')[0],t.t]))}'`}></div></div><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.a)}</span><br>${t.pc?`<span class="small" style="color:#1ed760;font-weight:700">▶ ${t.pc.toLocaleString('it-IT')} ascolti</span><span class="small muted"> · </span>`:''}<span class="small" style="color:var(--gold);font-weight:600">In ${nw} Wrapped</span><span class="small muted"> · ${[...yy,...(t.years.includes('sempre')?['Di sempre']:[])].join(', ')}</span></span><span class="ry" data-ry='${esc(JSON.stringify([(t.a||'').split(', ')[0],t.t]))}' style="text-align:right;min-width:52px"><span class="small muted" style="display:block;font-size:10px">uscito</span><b style="font-family:var(--serif);font-size:17px;font-weight:600">${t.ry||'…'}</b></span>${spBtn((t.a||'').split(', ')[0],t.t)}</div>`}).join('')}</div>`);
+<p class="small muted wrtip" style="margin:10px 0 0"><span class="wrt1">Scorri un brano verso sinistra per toglierlo</span><span class="wrt2">Passa sopra un brano e premi il segno meno per toglierlo</span>. Se lo togli dalla playlist su Spotify, l'app se ne accorge da sola.</p><div class="wrlist" style="margin-top:6px">${L.map((t,i)=>{const yy=t.years.filter(y=>y!=='sempre').sort();const nw=t.years.length;return `<div class="trk wrsw" data-k="${esc(norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]))}" data-s="${esc(norm(t.t)+' '+norm(t.a))}" data-ar="${esc(t.a)}" data-n="${t.years.length}" data-t="${esc(t.t)}" data-a="${esc(t.a)}"><span class="no">${i+1}</span><div style="width:50px;height:50px;border-radius:7px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)"><div class="wtile ${t.img?'ok':''}" ${t.img?`style="background-image:url('${esc(t.img)}')"`:`data-tc='${esc(JSON.stringify([(t.a||'').split(', ')[0],t.t]))}'`}></div></div><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.a)}</span><br>${t.pc?`<span class="small" style="color:#1ed760;font-weight:700">▶ ${t.pc.toLocaleString('it-IT')} ascolti</span><span class="small muted"> · </span>`:''}<span class="small" style="color:var(--gold);font-weight:600">In ${nw} Wrapped</span><span class="small muted"> · ${[...yy,...(t.years.includes('sempre')?['Di sempre']:[])].join(', ')}</span></span><span class="ry" data-ry='${esc(JSON.stringify([(t.a||'').split(', ')[0],t.t]))}' style="text-align:right;min-width:52px"><span class="small muted" style="display:block;font-size:10px">uscito</span><b style="font-family:var(--serif);font-size:17px;font-weight:600">${t.ry||'…'}</b></span>${spBtn((t.a||'').split(', ')[0],t.t)}<button class="wrx" onclick="wrHideTrack(this)" aria-label="Togli dai Wrapped" title="Togli dai Wrapped">${I.wrx}</button><button class="wrdel" onclick="wrHideTrack(this)">${I.wrx}Elimina</button></div>`}).join('')}</div>
+${(()=>{const H=Object.entries(S.wrHide||{}).filter(([,o])=>o.h===1);return H.length?`<details class="wrhid"><summary>Tolti dai Wrapped · ${H.length}</summary><p class="small muted" style="margin:6px 0 4px">Non compaiono in nessun anno né nella playlist Spotify. Puoi rimetterli quando vuoi.</p>${H.map(([k,o])=>`<div class="trk" data-k="${esc(k)}"><span class="tt">${esc(o.t)}<br><span class="small muted">${esc(o.a)}</span></span><button class="btn sm ghost" onclick="wrRestore(this)">Rimetti</button></div>`).join('')}</details>`:''})()}`);
 $('#cplist',sh).onclick=()=>{navigator.clipboard.writeText(L.map(t=>`${t.a} - ${t.t}`).join('\n')).then(()=>toast('Elenco copiato')).catch(()=>toast('Copia non riuscita'))};
-$('#spsync',sh).onclick=()=>syncAllWrapped(L,$('#spst',sh));fillYears(sh);fillCovers(sh);
+$('#spsync',sh).onclick=()=>syncAllWrapped(L,$('#spst',sh));fillYears(sh);fillCovers(sh);wrSwipe(sh);
+wrSpotifyCheck().then(n=>{if(n&&sh.isConnected){sh.remove();vAllWrapped()}});
 const q=$('#awq',sh),res=$('#awres',sh),rows=[...sh.querySelectorAll('.trk[data-s]')];let to2;const box=$('#awbox',sh),lens=$('#awlens',sh);lens.onclick=()=>{const o=!box.classList.contains('on');box.classList.toggle('on',o);lens.classList.toggle('act',o);if(o){q.focus()}else{q.value='';q.oninput()}};$('#awx',sh).onclick=()=>{box.classList.remove('on');lens.classList.remove('act');q.value='';q.oninput()};
 q.oninput=()=>{clearTimeout(to2);to2=setTimeout(()=>{const v=norm(q.value);if(!v){rows.forEach(r=>r.style.display='');res.innerHTML='';return}
 let n=0,wr=0;const ars={};rows.forEach(r=>{const m=r.dataset.s.includes(v);r.style.display=m?'':'none';if(m){n++;wr+=+r.dataset.n;(r.dataset.ar||'').split(', ').forEach(a=>{if(norm(a).includes(v))ars[a]=(ars[a]||0)+1})}});
@@ -1171,8 +1221,9 @@ if(!id){say('Creo la playlist…');const body=JSON.stringify({name:'OutLoud · T
 let r=await fetch('https://api.spotify.com/v1/me/playlists',{method:'POST',headers:H,body});if(!r.ok){const me=await (await fetch('https://api.spotify.com/v1/me',{headers:H})).json();r=await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`,{method:'POST',headers:H,body})}
 if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error('Spotify '+r.status+(m?': '+m:'')+' (creazione)')}id=(await r.json()).id;S.settings.allPl=id;save()}
 const have=new Set(),haveK=new Set(),plItems=[];let epOk='items';for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`;let n=0,okk=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok)break;okk=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(t&&t.uri){have.add(t.uri);const k=norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name);haveK.add(k);plItems.push({uri:t.uri,k})}});u=j.next;n++}if(okk){epOk=ep;break}}
+if(plItems.length)wrDetect(id,haveK);
 /* pulizia: stesso brano con codici diversi (versioni/rimasterizzazioni) */
-const seenK={},dup=[];plItems.forEach(x=>{if(seenK[x.k]&&seenK[x.k]!==x.uri)dup.push(x.uri);else if(!seenK[x.k])seenK[x.k]=x.uri});const dupU=[...new Set(dup)];
+const seenK={},dup=[];plItems.forEach(x=>{if(wrHidden(x.k)){dup.push(x.uri);return}if(seenK[x.k]&&seenK[x.k]!==x.uri)dup.push(x.uri);else if(!seenK[x.k])seenK[x.k]=x.uri});const dupU=[...new Set(dup)];
 for(let k=0;k<dupU.length;k+=100){say(`Tolgo i doppioni… ${Math.min(k+100,dupU.length)}/${dupU.length}`);const body=JSON.stringify({items:dupU.slice(k,k+100).map(uri=>({uri})),tracks:dupU.slice(k,k+100).map(uri=>({uri}))});
 let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'DELETE',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'DELETE',headers:H,body})}
 const uris=[];let i=0;for(const t of L){i++;if(i%10===0)say(`Cerco i brani su Spotify… ${i}/${L.length}`);if(haveK.has(norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0])))continue;let uri=t.u;
@@ -1183,7 +1234,7 @@ if(r.ok){const j=await r.json();const it=j.tracks?.items||[];const m=it.find(x=>
 await sleep(120);if(uri)t.u=uri}
 const tk=norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);if(uri&&!have.has(uri)&&!haveK.has(tk)&&!uris.includes(uri)){uris.push(uri);haveK.add(tk)}}
 for(let k=0;k<uris.length;k+=100){say(`Aggiungo i brani… ${Math.min(k+100,uris.length)}/${uris.length}`);const body=JSON.stringify({uris:uris.slice(k,k+100)});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error('Spotify '+r.status+(m?': '+m:''))}}
-const miss=L.filter(t=>!t.u).length;say((dupU.length?`Tolti ${dupU.length} doppioni. `:'')+(uris.length?`Fatto: ${uris.length} brani aggiunti.`:'La playlist è già aggiornata.')+(miss?` ${miss} brani non trovati su Spotify.`:''));if(!quiet)toast('Playlist pronta su Spotify 🎧');return true}catch(e){if(quiet)return false;say('Spotify non ha permesso di creare o modificare la playlist ('+e.message+'). Usa "Copia l\'elenco".')}}
+wrDetect(id,haveK);const miss=L.filter(t=>!t.u).length;say((dupU.length?`Tolti ${dupU.length} doppioni. `:'')+(uris.length?`Fatto: ${uris.length} brani aggiunti.`:'La playlist è già aggiornata.')+(miss?` ${miss} brani non trovati su Spotify.`:''));if(!quiet)toast('Playlist pronta su Spotify 🎧');return true}catch(e){if(quiet)return false;say('Spotify non ha permesso di creare o modificare la playlist ('+e.message+'). Usa "Copia l\'elenco".')}}
 window.vWrapped=vWrapped;
 async function spToMb(c){try{const j=await mb(`url?resource=${enc('https://open.spotify.com/artist/'+c.id)}&inc=artist-rels`);const r=(j.relations||[]).find(x=>x.artist);if(r)return{id:r.artist.id,name:r.artist.name}}catch(e){}
 try{const j=await mb(`artist?query=${enc('artist:"'+c.name+'"')}&limit=5`);const a=(j.artists||[]).find(x=>norm(x.name)===norm(c.name)&&x.score>=90);if(a)return{id:a.id,name:a.name}}catch(e){}return null}
@@ -1201,7 +1252,7 @@ if(w['2026']&&w.sempre&&!w['2026'].min&&!/(19|20)\d\d/.test(w['2026'].plName||''
 function mergeState(L,R){if(!R)return L;const out=Object.assign(blank(),R,L);const del=Object.assign({},R.del||{},L.del||{});
 for(const k in del){const o=(L.del||{})[k]||0,r=(R.del||{})[k]||0;del[k]=Math.max(o,r)}
 const mm=(a,b,pre)=>{const o={};for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){const x=(a||{})[k],y=(b||{})[k];const w=!x?y:!y?x:((x.u||0)>=(y.u||0)?x:y);if(del[pre+k]&&del[pre+k]>(w.u||w.addedAt||0))continue;o[k]=w}return o};
-out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');
+out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');out.wrHide=mm(L.wrHide,R.wrHide,'h:');
 const dm={};[...(R.diary||[]),...(L.diary||[])].forEach(c=>{const p=dm[c.id];if(!p||(c.u||0)>=(p.u||0))dm[c.id]=c});out.diary=Object.values(dm).filter(c=>!(del['c:'+c.id]&&del['c:'+c.id]>(c.u||0)));
 out.seen=Object.assign({},R.seen||{},L.seen||{});for(const k in out.seen)if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old';
 out.seenGigs=Object.assign({},R.seenGigs||{},L.seenGigs||{});out.wrapped=Object.assign({},R.wrapped||{},L.wrapped||{});for(const y in out.wrapped)if(del['w:'+y]&&del['w:'+y]>(out.wrapped[y].u||0))delete out.wrapped[y];
@@ -1309,7 +1360,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs()},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck()},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
