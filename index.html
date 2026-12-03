@@ -386,7 +386,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.80';
+const VER='1.81';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1346,12 +1346,23 @@ function intro(){const el=$('#intro');let done=false;const hide=()=>{if(done)ret
 if(sessionStorage.getItem('ol-intro')){el.style.display='none';return}sessionStorage.setItem('ol-intro',1);
 $('#ienter').onclick=hide;window.introHide=hide;
 $('#ilogo').innerHTML=[...'Loud!'].map((c,i)=>`<span style="animation-delay:${150+i*110}ms">${c}</span>`).join('');
-$('#ieq').outerHTML=eqHTML(22);introFill(K.gh?'wait':'')}
+$('#ieq').outerHTML=eqHTML(22);
+/* il muro parte dalle copertine già salvate sul telefono: niente attesa della rete */
+const go2=()=>introFill(K.gh?'wait':'');introPackLoad().then(p=>{IPACK=p;go2()},go2)}
+/* pacchetto copertine dell'intro: ~54 copertine piccole (240 px) salvate nel telefono e rinnovate ogni giorno in sottofondo */
+let IPACK=[];
+async function introPackLoad(){try{const p=await Promise.race([idb.get('introPack'),sleep(400).then(()=>null)]);return Array.isArray(p)?p.filter(b=>b instanceof Blob).map(b=>URL.createObjectURL(b)):[]}catch(e){return[]}}
+async function introPackBuild(force=false){try{const old=(await idb.get('introPack'))||[];if(!force&&old.length>=30&&Date.now()-(K.ipAt||0)<20*3600e3)return;
+const q=introCovers().slice(0,110),out=[];if(q.length<12)return;
+const one=async u=>{try{const r=await fetch(u,{mode:'cors',credentials:'omit'});if(!r.ok)return;const b=await r.blob();if(!/^image\//.test(b.type)&&b.size<2000)return;const bm=await createImageBitmap(b);const S2=240,c=document.createElement('canvas');c.width=c.height=S2;const m=Math.min(bm.width,bm.height);if(m<60)return;
+c.getContext('2d').drawImage(bm,(bm.width-m)/2,(bm.height-m)/2,m,m,0,0,S2,S2);bm.close&&bm.close();const bl=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.84));if(bl&&bl.size>600)out.push(bl)}catch(e){}};
+await Promise.all(Array.from({length:4},async()=>{while(q.length&&out.length<54)await one(q.shift())}));
+if(out.length>=20){await idb.set('introPack',out);K.ipAt=Date.now();saveKeys()}}catch(e){}}
 /* riempie muro, numeri e messaggio dell'intro; richiamata quando la sincronizzazione porta i dati */
 function introFill(st){const el=$('#intro');if(!el||el.style.display==='none'||el.classList.contains('hide'))return;
 const na=Object.keys(S.artists).length,nc=Object.values(S.albums).filter(v=>v.cd).length,nn=Object.values(S.seen||{}).filter(v=>v==='new').length;
 $('#istats').textContent=na||nc?`${na} artisti · ${nc} CD${nn?' · '+nn+' novità':''}`:'';
-const urls=$('#wall').classList.contains('on')?[]:introCovers();
+const urls=$('#wall').classList.contains('on')?[]:IPACK.length>=12?IPACK.slice().sort(()=>Math.random()-.5):introCovers();
 if(urls.length){const rows=5,per=Math.max(innerWidth>800?16:10,Math.min(18,Math.floor(urls.length/rows)));let html='';for(let r=0;r<rows;r++){const seg=[];for(let i=0;i<per;i++)seg.push(urls[(r*per+i)%urls.length]);const imgs=seg.map(u=>`<img src="${esc(u)}" decoding="async" style="opacity:0;transition:opacity .5s" onload="this.style.opacity=1" onerror="this.style.visibility='hidden'" alt="">`).join('');html+=`<div class="wrow ${r%2?'rev':''}" style="animation-duration:${60+r*12}s">${imgs}${imgs}</div>`}
 $('#wall').innerHTML=html;$('#wall').classList.add('on')}
 $('#isync').innerHTML=na||nc?'':st==='wait'?'<span class="ipulse"></span>Recupero la tua musica da GitHub…':st?`La sincronizzazione non è riuscita (${esc(st)}).<br><button class="ilink" onclick="introSync()">Controlla il token</button>`:'Su questo dispositivo la tua musica non c\'è ancora.<br><button class="ilink" onclick="introSync()">Collega la sincronizzazione</button>'}
@@ -1369,7 +1380,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck()},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();setTimeout(introPackBuild,4000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
