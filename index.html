@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.83';
+const VER='1.84';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1234,7 +1234,8 @@ if(f.length)f.forEach(a=>byId[a.id]=byId[a.id]||a);else miss.push({t:r.t,y:(r.d|
 AL=Object.values(byId);
 const ord={album:0,single:1,compilation:2};
 const rel=AL.filter(a=>a&&a.id&&!PLALBAD.test(a.name)).map(a=>({id:a.id,n:a.name,d:a.release_date||'',ty:a.album_group||a.album_type,img:((a.images||[]).find(x=>x.width&&x.width<=320)||(a.images||[])[0]||{}).url||''}))
-.sort((a,b)=>(ord[a.ty]??1)-(ord[b.ty]??1)||a.d.localeCompare(b.d)||a.n.localeCompare(b.n));
+.map((a,i)=>Object.assign(a,{nt:(AL.find(x=>x.id===a.id)||{}).total_tracks||0}))
+.sort((a,b)=>(ord[a.ty]??1)-(ord[b.ty]??1)||(a.ty==='single'?((b.nt>=3)-(a.nt>=3)):0)||a.d.localeCompare(b.d)||a.n.localeCompare(b.n));
 const seen={},out=[];let i=0;
 for(const a of rel){i++;say(`Leggo i dischi… ${i} di ${rel.length}`);let T=[];try{T=await spGetAll(`https://api.spotify.com/v1/albums/${a.id}/tracks?market=IT&limit=50`,H,6)}catch(e){continue}
 T.forEach(t=>{if(!t||!t.name||!t.uri)return;if(!(t.artists||[]).some(x=>x.id===sid))return;const bt=plBase(t.name);const extra=t.name.includes(bt)?t.name.replace(bt,''):t.name;if(PLBAD.test(extra))return;
@@ -1242,6 +1243,7 @@ let k=plK(t.name);if(!k)return;if(!seen[k]&&k.length>=8){const nk=Object.keys(se
 if(seen[k]){const o=seen[k];if(rm&&(!o.rm||a.d>o.rm)){o.u=t.uri;o.rm=a.d;o.rmAl=a.n;if(a.img)o.img2=a.img}return}
 const o={k,t:bt||t.name,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,al:a.n,ty:a.ty,d:a.d,img:a.img,dn:t.disc_number||1,tn:t.track_number||0};if(rm){o.rm=a.d;o.rmAl=a.n}seen[k]=o;out.push(o)})}
 if(!out.length)throw new Error('Nessun brano trovato su Spotify');
+for(let m=miss.length-1;m>=0;m--){const n=plK(miss[m].t);if(miss[m].ty!=='Album'&&out.some(t=>t.k===n||(n.length>=8&&Math.abs(t.k.length-n.length)<=1&&lev1(t.k,n))))miss.splice(m,1)}
 out.sort((x,y)=>x.d.localeCompare(y.d)||x.al.localeCompare(y.al)||x.dn-y.dn||x.tn-y.tn);
 Object.assign(p,{tr:out,sid,al:AL.map(a=>a.id),miss,nrel:rel.length,at:Date.now(),u:Date.now()});save();return out}
 /* allinea la playlist Spotify: crea se manca, si accorge dei brani tolti su Spotify, toglie i nascosti e i doppioni, aggiunge i mancanti */
@@ -1255,7 +1257,8 @@ say('Controllo la playlist…');const cur=await spPlRead(id,H);if(!cur)throw new
 const ours=new Set((K.plSp||{})[pid]||[]);plDetect(pid,new Set(cur.map(x=>x.k)));
 const want=plTracks(pid),wk=new Set(want.map(t=>t.k)),seen={},del=[],W={},rep=[];want.forEach((t,i)=>{W[t.k]=t;t._i=i});
 cur.forEach(x=>{if(!wk.has(x.k)&&(ours.has(x.k)||(p.tr||[]).some(t=>t.k===x.k))){del.push(x.uri);return}
-if(W[x.k]&&W[x.k].rm&&x.uri!==W[x.k].u){del.push(x.uri);if(!rep.includes(W[x.k]))rep.push(W[x.k]);return}
+if(W[x.k]&&x.uri!==W[x.k].u&&!cur.some(y=>y.uri===W[x.k].u&&y!==x)){del.push(x.uri);if(!rep.includes(W[x.k]))rep.push(W[x.k]);return}
+if(W[x.k]&&x.uri!==W[x.k].u){del.push(x.uri);return}
 if(seen[x.k]&&seen[x.k]!==x.uri)del.push(x.uri);else seen[x.k]=x.uri});
 if(del.length){say('Tolgo i brani esclusi e le versioni vecchie…');await spPlDel(id,H,[...new Set(del)])}
 /* i brani nuovi o rimasterizzati vanno al loro posto, in ordine di uscita */
@@ -1264,7 +1267,7 @@ if(addT.length){say(`Aggiungo ${addT.length} brani…`);const Rk=cur.filter(x=>!
 for(const t of addT){const pos=Rk.filter(i=>i<t._i).length;if(pos>=Rk.length||tail.length){tail.push(t.u);Rk.push(t._i);continue}
 const body=JSON.stringify({uris:[t.u],position:pos});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiunta brani)');Rk.splice(pos,0,t._i)}
 if(tail.length)await spPlAdd(id,H,tail)}
-want.forEach(t=>delete t._i);if(rep.length&&!quiet)toast(rep.length===1?`«${rep[0].t}»: messa la versione rimasterizzata`:`${rep.length} brani sostituiti con la versione rimasterizzata`);p.rep=rep.length;
+want.forEach(t=>delete t._i);const repR=rep.filter(t=>t.rm);if(repR.length&&!quiet)toast(repR.length===1?`«${repR[0].t}»: messa la versione rimasterizzata`:`${repR.length} brani sostituiti con la versione rimasterizzata`);p.rep=repR.length;
 K.plSp=K.plSp||{};K.plSp[pid]=[...new Set([...Object.keys(seen).filter(k=>wk.has(k)),...want.filter(t=>add.includes(t.u)).map(t=>t.k)])];saveKeys();
 say(`Playlist allineata: ${want.length} brani${add.length?` · aggiunti ${add.length}`:''}${del.length?` · tolti ${del.length}`:''}`);return true}
 function plDetect(pid,ks){const p=S.pls[pid];const prev=(K.plSp||{})[pid];let n=0;const T={};(p.tr||[]).forEach(t=>T[t.k]=t);
