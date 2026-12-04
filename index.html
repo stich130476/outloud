@@ -297,6 +297,15 @@ body.day .wrow img{filter:saturate(.9) brightness(1)}
 /* ---------- iPad e schermi larghi ---------- */
 /* togliere brani dai Wrapped */
 .wrlist{overflow:hidden}
+.plal{display:flex;justify-content:space-between;gap:10px;margin:18px 0 4px;padding-bottom:6px;border-bottom:1px solid rgba(214,179,106,.28);font-family:var(--serif);font-size:17px;color:var(--gold)}.plal span:last-child{font-family:var(--sans);font-size:11.5px;color:var(--muted);letter-spacing:.06em;align-self:flex-end}
+.awsearching .plal{display:none}
+.plcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:12px;padding:12px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);border:1px solid rgba(214,179,106,.14)}
+.plcard.wr{margin-top:16px;background:linear-gradient(135deg,rgba(30,215,96,.14),var(--card))}
+.mos.sm{width:64px;height:64px;flex:none;border-radius:12px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.plgo{width:36px;height:36px;border-radius:50%;background:#1ed760;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.plchev{font-size:26px;color:var(--gold);padding:0 6px}
+.plnew{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:14px;padding:14px;border-radius:18px;border:1.5px dashed rgba(214,179,106,.5);color:var(--text)}.plnew svg{width:26px;height:26px;color:var(--gold);flex:none}
+.pback{color:var(--gold);font-weight:600;font-size:14px;margin-top:14px}
 .trk.wrsw{position:relative;touch-action:pan-y;transition:transform .28s cubic-bezier(.2,.8,.2,1),background .18s ease;background:var(--bg2)}
 .trk.wrsw.wrdrag{transition:none}
 .wrdel{position:absolute;top:0;bottom:0;left:100%;width:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#fff;font-weight:700;font-size:12.5px;background:linear-gradient(135deg,#d4554a,#a8362d);border-radius:0 14px 14px 0}
@@ -386,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.81';
+const VER='1.82';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -649,7 +658,7 @@ const wrKey=t=>norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);
 const wrHidden=k=>(S.wrHide||{})[k]?.h===1;
 function wrTracks(w){return (w.pl||w.tr||[]).filter(x=>!wrHidden(wrKey(x))).map(x=>({t:x.t,a:x.a,img:x.img||'',p:x.p}))}
 /* scorri a sinistra → «Elimina»; scorrendo fino in fondo il brano va via subito */
-function wrSwipe(root){let open=null;const W=96;const close=r=>{if(r){r.style.transform='';r.classList.remove('wropen')}if(open===r)open=null};
+function wrSwipe(root,fn){fn=fn||wrHideTrack;let open=null;const W=96;const close=r=>{if(r){r.style.transform='';r.classList.remove('wropen')}if(open===r)open=null};
 root.addEventListener('click',e=>{const r=e.target.closest('.trk.wrsw');if(r&&Date.now()-(+r.dataset.sw||0)<450){e.stopPropagation();e.preventDefault();return}
 if(open&&!e.target.closest('.wrdel')){const o=open;close(o);if(r===o){e.stopPropagation();e.preventDefault()}}},true);
 root.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const r=e.target.closest('.trk.wrsw');if(!r||e.target.closest('.wrdel'))return;
@@ -657,11 +666,11 @@ const x0=e.clientX,y0=e.clientY,base=r.classList.contains('wropen')?-W:0;let dx=
 const mv=ev=>{const mx=ev.clientX-x0,my=ev.clientY-y0;if(!drag&&!dead){if(Math.abs(my)>9&&Math.abs(my)>Math.abs(mx)){dead=true;return}if(Math.abs(mx)>9){drag=true;r.classList.add('wrdrag');if(open&&open!==r)close(open)}}
 if(!drag)return;dx=Math.min(0,Math.max(-r.offsetWidth*.85,base+mx));r.style.transform=`translateX(${dx}px)`};
 const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(!drag)return;r.classList.remove('wrdrag');r.dataset.sw=Date.now();
-if(dx<-r.offsetWidth*.55){wrHideTrack(r)}else if(dx<-W*.45){r.style.transform=`translateX(-${W}px)`;r.classList.add('wropen');open=r}else close(r)};
+if(dx<-r.offsetWidth*.55){fn(r)}else if(dx<-W*.45){r.style.transform=`translateX(-${W}px)`;r.classList.add('wropen');open=r}else close(r)};
 addEventListener('pointermove',mv,{passive:true});addEventListener('pointerup',up);addEventListener('pointercancel',up)})}
 window.wrHideTrack=function(b){const row=b.closest('.trk');const k=row.dataset.k;const t={t:row.dataset.t,a:row.dataset.a};S.wrHide=S.wrHide||{};S.wrHide[k]={t:t.t,a:t.a,h:1,u:Date.now()};save();
 row.classList.remove('wropen');row.classList.add('wrgone');setTimeout(()=>row.style.display='none',320);wrUndo(t,()=>{S.wrHide[k]={t:t.t,a:t.a,h:0,u:Date.now()};save();row.style.display='';row.style.transform='';row.classList.remove('wrgone');wrSpotifyRestore()});wrSpotifyRemove(k)};
-function wrUndo(t,fn){document.querySelectorAll('.wrundo').forEach(e=>e.remove());const d=document.createElement('div');d.className='wrundo';d.innerHTML=`<span>Tolto «${esc(t.t)}» dai Wrapped</span><button>Annulla</button>`;d.querySelector('button').onclick=()=>{fn();d.remove()};document.body.appendChild(d);setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),300)},6000)}
+function wrUndo(t,fn,lab='dai Wrapped'){document.querySelectorAll('.wrundo').forEach(e=>e.remove());const d=document.createElement('div');d.className='wrundo';d.innerHTML=`<span>Tolto «${esc(t.t)}» ${lab}</span><button>Annulla</button>`;d.querySelector('button').onclick=()=>{fn();d.remove()};document.body.appendChild(d);setTimeout(()=>{d.style.opacity=0;setTimeout(()=>d.remove(),300)},6000)}
 window.wrRestore=function(b){const row=b.closest('.trk');const k=row.dataset.k;const o=(S.wrHide||{})[k];if(!o)return;S.wrHide[k]={...o,h:0,u:Date.now()};save();row.remove();toast('Rimesso nei Wrapped: «'+o.t+'»');wrSpotifyRestore()};
 /* anche sulla playlist Spotify «Tutti i miei Wrapped» */
 async function wrSpotifyRemove(k){if(!S.settings.allPl||!K.spOk2)return;try{const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const id=S.settings.allPl;const U=[];
@@ -782,7 +791,7 @@ app.innerHTML=`<a class="iconbtn back" href="javascript:history.back()">${I.back
 <div style="margin-top:10px">${genres.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
 <button class="iconbtn star" id="favb" style="width:48px;height:48px;color:var(--gold);background:var(--glass);backdrop-filter:blur(12px)" onclick="toggleFav('${mbid}',${esc(JSON.stringify(a.name))})">${fav?I.starF:I.starO}</button></div>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px">
-${S.artists[mbid]?`<button class="btn sm ${S.artists[mbid].prio?'':'ghost'}" onclick="togglePrio('${mbid}');render()">${S.artists[mbid].prio?'★ Prioritario':'☆ Metti in priorità'}</button>`:''}<a class="btn sm" target="_blank" href="https://open.spotify.com/search/${enc(a.name)}">Ascolta su Spotify</a>
+${S.artists[mbid]?`<button class="btn sm ${S.artists[mbid].prio?'':'ghost'}" onclick="togglePrio('${mbid}');render()">${S.artists[mbid].prio?'★ Prioritario':'☆ Metti in priorità'}</button>`:''}<a class="btn sm" target="_blank" href="https://open.spotify.com/search/${enc(a.name)}">Ascolta su Spotify</a>${S.artists[mbid]?`<button class="btn sm ghost" onclick="plCreate('${mbid}')">${Object.values(S.pls||{}).some(p=>p.aid===mbid)?'La sua playlist':'Crea la sua playlist'}</button>`:''}
 <a class="btn sm ghost" target="_blank" href="https://www.setlist.fm/search?query=${enc(a.name)}">Scalette</a><a class="btn sm ghost" target="_blank" href="https://www.ticketone.it/search/?searchterm=${enc(a.name)}">TicketOne</a>
 ${site?`<a class="btn sm ghost" target="_blank" href="${esc(site.url.resource)}">Sito ufficiale</a>`:''}</div>
 <div id="brief"></div><div class="tabs" id="atabs"></div><div id="abody">${loading}</div>`;
@@ -1038,14 +1047,18 @@ if(id)$('#ddel',s).onclick=()=>{S.diary=S.diary.filter(x=>x.id!==id);tomb('c:'+i
 
 /* ---------- COLLEZIONE ---------- */
 let coltab='cd';
-if(!['cd','w'].includes(coltab))coltab='cd';
+if(!['cd','pl','w'].includes(coltab))coltab='cd';
 function vCollection(app){const A=Object.entries(S.albums);const cds=A.filter(([,v])=>v.cd).sort((a,b)=>(a[1].a||'').localeCompare(b[1].a||'')||(a[1].d||'').localeCompare(b[1].d||''));const rated=A.filter(([,v])=>v.r).sort((a,b)=>b[1].r-a[1].r||(a[1].t||'').localeCompare(b[1].t||''));
 app.innerHTML=`<div class="top"><div><h1 style="font-size:30px">La mia mensola</h1><div class="sub">${cds.length} CD · ${new Set(cds.map(([,v])=>v.a)).size} artisti</div></div><button class="iconbtn" onclick="addCdList()" title="Aggiungi CD da elenco">${I.plus}</button></div>
-<div class="tabs" id="colt">${[['cd','I miei CD'],['w','I miei anni']].map(([k,l])=>`<button class="tab ${k===coltab?'on':''}" data-k="${k}">${l}</button>`).join('')}</div><div id="colb"></div>`;
+<div class="tabs" id="colt">${[['cd','I miei CD'],['pl','Le mie playlist']].map(([k,l])=>`<button class="tab ${k===coltab||(k==='pl'&&coltab==='w')?'on':''}" data-k="${k}">${l}</button>`).join('')}</div><div id="colb"></div>`;
 $('#colt').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{coltab=b.dataset.k;vCollection(app)});setTimeout(()=>coltab==='cd'?attachIndex():document.querySelectorAll('.azidx,.azbig').forEach(e=>e.remove()),0);
-if(!['cd','w'].includes(coltab))coltab='cd';
+if(!['cd','pl','w'].includes(coltab))coltab='cd';
+if(coltab==='pl'){const W=Object.entries(S.wrapped||{}).sort((a,b)=>b[0]==='sempre'?-1:a[0]==='sempre'?1:b[0]-a[0]);const ims=[];W.forEach(([,w])=>wrTracks(w).slice(0,3).forEach(t=>{if(t.img&&ims.length<4&&!ims.includes(t.img))ims.push(t.img)}));const P=Object.keys(S.pls||{}).sort((a,b)=>sortName(S.pls[a].a).localeCompare(sortName(S.pls[b].a)));
+$('#colb').innerHTML=`<button class="plcard wr" onclick="coltab='w';render()"><div class="mos sm">${[0,1,2,3].map(i=>ims[i]?`<div class="wtile ok" style="background-image:url('${esc(ims[i])}')"></div>`:'<div class="wtile"></div>').join('')}</div><div style="flex:1;min-width:0"><div style="font-family:var(--serif);font-size:19px">I miei Wrapped</div><div class="small muted">${W.length?`${W.filter(([y])=>y!=='sempre').length} anni · ${allWrapped().length} brani in Tutti i miei Wrapped`:'I tuoi anni su Spotify'}</div></div><span class="plchev">›</span></button>
+${P.length?`<div class="sec" style="margin-top:22px"><h2>Artisti</h2><span class="small muted">${P.length}</span></div>${P.map(plCard).join('')}`:''}
+<button class="plnew" onclick="plNew()">${I.plus}<span><b>Nuova playlist di un artista</b><br><span class="small muted">Tutti i suoi brani in studio, una volta sola, anche su Spotify</span></span></button>`;return}
 if(coltab==='w'){const W=Object.entries(S.wrapped||{}).sort((a,b)=>(b[0]==='sempre')-(a[0]==='sempre')||b[0]-a[0]);
-$('#colb').innerHTML=(W.length?`<button class="card" onclick="vAllWrapped()" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:14px;background:linear-gradient(135deg,rgba(30,215,96,.16),var(--card))"><div style="width:52px;height:52px;border-radius:12px;background:#1ed760;display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="#0b2414"><path d="M7 4v16l13-8z"/></svg></div><div style="flex:1"><div style="font-family:var(--serif);font-size:19px">Tutti i miei Wrapped</div><div class="small muted">${allWrapped().length} brani, una volta sola · crea la playlist su Spotify</div></div></button>${awLine()}<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px">${W.map(([y,w])=>{const T=wrTracks(w).slice(0,4);return`<button class="wposter${y==='sempre'?' big':''}" onclick="vWrapped('${y}')"><div class="mos">${[0,1,2,3].map(i=>{const x=T[i];return x?`<div class="wtile ${x.img?'ok':''}" ${x.img?`style="background-image:url('${esc(x.img)}')"`:`data-tc='${esc(JSON.stringify([x.a,x.t]))}'`}></div>`:'<div class="wtile"></div>'}).join('')}</div>${w.pl?`<span onclick="event.stopPropagation();playWrapped('${y}')" style="position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border-radius:50%;background:#1ed760;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.35)"><svg viewBox="0 0 24 24" width="15" height="15" fill="#0b2414"><path d="M7 4v16l13-8z"/></svg></span>`:''}<div class="lab"><div style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#f2dca4;font-weight:700">${y==='sempre'?'I più ascoltati':'Il mio anno'}</div><div style="font-family:var(--serif);font-size:${y==='sempre'?34:40}px;line-height:1">${y==='sempre'?'Di sempre':y}</div><div style="font-size:11.5px;opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${T[0]?'n.1 '+esc(T[0].t):w.min!=null?w.min.toLocaleString('it-IT')+' minuti':''}</div></div></button>`}).join('')}</div>`:'')+
+$('#colb').innerHTML=`<button class="pback" onclick="coltab='pl';render()">‹ Le mie playlist</button><h2 style="font-family:var(--serif);font-size:26px;margin:6px 0 0">I miei Wrapped</h2>`+(W.length?`<button class="card" onclick="vAllWrapped()" style="display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:14px;background:linear-gradient(135deg,rgba(30,215,96,.16),var(--card))"><div style="width:52px;height:52px;border-radius:12px;background:#1ed760;display:grid;place-items:center;flex:none"><svg viewBox="0 0 24 24" width="22" height="22" fill="#0b2414"><path d="M7 4v16l13-8z"/></svg></div><div style="flex:1"><div style="font-family:var(--serif);font-size:19px">Tutti i miei Wrapped</div><div class="small muted">${allWrapped().length} brani, una volta sola · crea la playlist su Spotify</div></div></button>${awLine()}<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin-top:14px">${W.map(([y,w])=>{const T=wrTracks(w).slice(0,4);return`<button class="wposter${y==='sempre'?' big':''}" onclick="vWrapped('${y}')"><div class="mos">${[0,1,2,3].map(i=>{const x=T[i];return x?`<div class="wtile ${x.img?'ok':''}" ${x.img?`style="background-image:url('${esc(x.img)}')"`:`data-tc='${esc(JSON.stringify([x.a,x.t]))}'`}></div>`:'<div class="wtile"></div>'}).join('')}</div>${w.pl?`<span onclick="event.stopPropagation();playWrapped('${y}')" style="position:absolute;top:10px;right:10px;z-index:2;width:34px;height:34px;border-radius:50%;background:#1ed760;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.35)"><svg viewBox="0 0 24 24" width="15" height="15" fill="#0b2414"><path d="M7 4v16l13-8z"/></svg></span>`:''}<div class="lab"><div style="font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:#f2dca4;font-weight:700">${y==='sempre'?'I più ascoltati':'Il mio anno'}</div><div style="font-family:var(--serif);font-size:${y==='sempre'?34:40}px;line-height:1">${y==='sempre'?'Di sempre':y}</div><div style="font-size:11.5px;opacity:.85;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${T[0]?'n.1 '+esc(T[0].t):w.min!=null?w.min.toLocaleString('it-IT')+' minuti':''}</div></div></button>`}).join('')}</div>`:'')+
 `<div class="card" style="margin-top:18px"><h3 style="font-size:19px">${W.length?'Aggiorna i tuoi anni':'I tuoi Wrapped, anno per anno'}</h3><p class="small muted" style="line-height:1.55">Le playlist <b>"I tuoi brani preferiti del…"</b> salvate nella tua libreria vengono lette quando importi da Spotify. Per avere <b>tutti gli anni</b> con minuti, artisti, brani e album: su spotify.com → Account → Privacy → <b>Scarica i tuoi dati</b>, spunta <b>Cronologia streaming estesa</b>. Quando arriva l'email (qualche giorno), carica qui i file <b>Streaming_History_Audio_….json</b>.</p>
 <label class="btn sm">Carica la cronologia<input type="file" accept=".json" multiple style="display:none" onchange="importHistory(this)"></label></div>`;fillCovers($('#colb'));return}
 $('#colb').innerHTML=coltab==='cd'?(cds.length?`<div class="tabs" style="margin-top:10px">${[['g','Per gruppo'],['a','Per album']].map(([k,l])=>`<button class="tab ${(K.cdsort||'g')===k?'on':''}" onclick="K.cdsort='${k}';saveKeys();render()">${l}</button>`).join('')}</div>`+((K.cdsort||'g')==='a'?shelfByAlbum(cds):shelfHTML(cds)):`<div class="card empty"><h3>La mensola è vuota</h3><p>Apri un album e tocca "Ce l'ho in CD", oppure aggiungili tutti insieme da un elenco.</p></div>`)
@@ -1184,9 +1197,111 @@ fillCovers(s);wrSwipe(s);wrSearch(s,(n,top,pos)=>n?`<b style="color:var(--gold)"
 function wrSearch(sh,say){const q=$('#awq',sh),box=$('#awbox',sh),lens=$('#awlens',sh),res=$('#awres',sh);if(!q||!lens)return;const rows=[...sh.querySelectorAll('.trk[data-s]')];let to2;
 const shut=()=>{box.classList.remove('on');lens.classList.remove('act');q.value='';q.oninput()};
 lens.onclick=()=>{const o=!box.classList.contains('on');if(!o)return shut();box.classList.add('on');lens.classList.add('act');q.focus()};$('#awx',sh).onclick=shut;
-q.oninput=()=>{clearTimeout(to2);to2=setTimeout(()=>{const v=norm(q.value);if(!v){rows.forEach(r=>r.style.display='');res.innerHTML='';return}
+q.oninput=()=>{clearTimeout(to2);to2=setTimeout(()=>{const v=norm(q.value);if(!v){rows.forEach(r=>r.style.display='');res.innerHTML='';sh.classList.remove('awsearching');return}
 let n=0;const ars={},pos=[];rows.forEach(r=>{const m=r.dataset.s.includes(v);r.style.display=m?'':'none';if(m){n++;pos.push(r.dataset.i);(r.dataset.ar||'').split(', ').forEach(a=>{if(norm(a).includes(v))ars[a]=(ars[a]||0)+1})}});
-const top=Object.entries(ars).sort((a,b)=>b[1]-a[1])[0];res.innerHTML=say(n,top&&top[0],pos)},180)}}
+const top=Object.entries(ars).sort((a,b)=>b[1]-a[1])[0];sh.classList.toggle('awsearching',!!v);res.innerHTML=say(n,top&&top[0],pos)},180)}}
+/* ---------- LE MIE PLAYLIST: tutti i brani in studio di un artista (album, EP, singoli), una volta sola, legati a Spotify nei due sensi ---------- */
+const PLBAD=/\b(live|dal vivo|unplugged|acoustic|acustic[ao]|remix|rmx|radio edit|edit|demo|instrumental|strumentale|karaoke|reprise|rehearsal|commentary|intervista|interview)\b/i;
+const PLALBAD=/\b(live|dal vivo|unplugged|remix(es)?|karaoke|instrumentals?|strumentali|commentary)\b/i;
+const plBase=n=>baseTitle(n).replace(/\s*[\(\[][^\)\]]*\b(19|20)\d\d\b[^\)\]]*[\)\]]/g,'').replace(/\s*[\(\[][^\)\]]*(versione|version|registrat|re-?record|nuova|new)[^\)\]]*[\)\]]/ig,'').trim();
+const plK=name=>norm(plBase(name));
+/* versione migliorata (rimasterizzata, anniversario): prende il posto della vecchia */
+const PLRM=/remaster|rimasterizz|rimaster|anniversary|anniversario|\bhd\b|hi-?res|audiophile/i;
+const plHid=(pid,k)=>(S.plHide||{})[pid+'|'+k]?.h===1;
+const plTracks=pid=>((S.pls||{})[pid]?.tr||[]).filter(t=>!plHid(pid,t.k));
+async function spGetAll(u,H,max=40){const out=[];let n=0,w=0;while(u&&n<max){const r=await fetch(u,{headers:H});if(r.status===429&&w<5){w++;await sleep((+r.headers.get('Retry-After')||2)*1000);continue}if(!r.ok)throw new Error('Spotify '+r.status);const j=await r.json();out.push(...(j.items||[]));u=j.next;n++}return out}
+async function spPlRead(id,H){for(const ep of['items','tracks']){const L=[];let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,got=false,bad=false;
+while(u&&n<40){const r=await fetch(u,{headers:H});if(!r.ok){bad=true;break}got=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(t&&t.uri&&t.name)L.push({uri:t.uri,k:plK(t.name)})});u=j.next;n++}
+if(got)return bad||u?null:L}return null}
+async function spPlDel(id,H,U){for(let i=0;i<U.length;i+=100){const body=JSON.stringify({items:U.slice(i,i+100).map(uri=>({uri})),tracks:U.slice(i,i+100).map(uri=>({uri}))});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'DELETE',headers:H,body});if(!r.ok)await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'DELETE',headers:H,body})}}
+async function spPlAdd(id,H,U){for(let i=0;i<U.length;i+=100){const body=JSON.stringify({uris:U.slice(i,i+100)});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiunta brani)')}}
+/* legge da Spotify album, EP, singoli e raccolte; tiene la prima versione in studio di ogni brano: prima gli album, poi EP e singoli, poi le raccolte (solo gli inediti) */
+async function plBuild(pid,say=()=>{}){const p=S.pls[pid];const tok=await spToken();if(!tok)throw new Error('Collega Spotify nelle Impostazioni');const H={Authorization:'Bearer '+tok};
+let sid=p.sid||(S.artists[p.aid]||{}).spotifyId;
+if(!sid){const r=await fetch(`https://api.spotify.com/v1/search?type=artist&limit=5&q=${enc(p.a)}`,{headers:H});const j=r.ok?await r.json():{};const m=((j.artists||{}).items||[]).find(x=>norm(x.name)===norm(p.a));if(!m)throw new Error('Artista non trovato su Spotify');sid=m.id}
+say('Leggo la discografia su Spotify…');let AL;
+try{AL=await spGetAll(`https://api.spotify.com/v1/artists/${sid}/albums?include_groups=album,single,compilation&market=IT&limit=50`,H)}catch(e){AL=await spGetAll(`https://api.spotify.com/v1/artists/${sid}/albums?include_groups=album,single,compilation&market=IT&limit=10`,H,80)}
+const ord={album:0,single:1,compilation:2};
+const rel=AL.filter(a=>a&&a.id&&!PLALBAD.test(a.name)).map(a=>({id:a.id,n:a.name,d:a.release_date||'',ty:a.album_group||a.album_type,img:((a.images||[]).find(x=>x.width&&x.width<=320)||(a.images||[])[0]||{}).url||''}))
+.sort((a,b)=>(ord[a.ty]??1)-(ord[b.ty]??1)||a.d.localeCompare(b.d)||a.n.localeCompare(b.n));
+const seen={},out=[];let i=0;
+for(const a of rel){i++;say(`Leggo i dischi… ${i} di ${rel.length}`);let T=[];try{T=await spGetAll(`https://api.spotify.com/v1/albums/${a.id}/tracks?market=IT&limit=50`,H,6)}catch(e){continue}
+T.forEach(t=>{if(!t||!t.name||!t.uri)return;if(!(t.artists||[]).some(x=>x.id===sid))return;const bt=plBase(t.name);const extra=t.name.includes(bt)?t.name.replace(bt,''):t.name;if(PLBAD.test(extra))return;
+const k=plK(t.name);if(!k)return;const rm=PLRM.test(t.name)||PLRM.test(a.n);
+if(seen[k]){const o=seen[k];if(rm&&(!o.rm||a.d>o.rm)){o.u=t.uri;o.rm=a.d;o.rmAl=a.n;if(a.img)o.img2=a.img}return}
+const o={k,t:bt||t.name,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,al:a.n,ty:a.ty,d:a.d,img:a.img,dn:t.disc_number||1,tn:t.track_number||0};if(rm){o.rm=a.d;o.rmAl=a.n}seen[k]=o;out.push(o)})}
+if(!out.length)throw new Error('Nessun brano trovato su Spotify');
+out.sort((x,y)=>x.d.localeCompare(y.d)||x.al.localeCompare(y.al)||x.dn-y.dn||x.tn-y.tn);
+Object.assign(p,{tr:out,sid,al:AL.map(a=>a.id),at:Date.now(),u:Date.now()});save();return out}
+/* allinea la playlist Spotify: crea se manca, si accorge dei brani tolti su Spotify, toglie i nascosti e i doppioni, aggiunge i mancanti */
+async function plSync(pid,say=()=>{},quiet=false){const p=S.pls[pid];const tok=await spToken();if(!tok||!K.spOk2){if(quiet)return false;toast('Ricollega Spotify per dare il permesso di creare playlist');sessionStorage.setItem('sp-only',1);K.spOk2=1;saveKeys();setTimeout(spLogin,900);return false}
+const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const name='OutLoud · '+p.a;let id=p.sp;
+if(id){const r=await fetch(`https://api.spotify.com/v1/playlists/${id}`,{headers:H});if(!r.ok)id=''}
+if(!id){say('Creo la playlist su Spotify…');const body=JSON.stringify({name,description:`Tutti i brani in studio di ${p.a} (album, EP e singoli), una volta sola. Creata con OutLoud!`,public:false});
+let r=await fetch('https://api.spotify.com/v1/me/playlists',{method:'POST',headers:H,body});if(!r.ok){const me=await (await fetch('https://api.spotify.com/v1/me',{headers:H})).json();r=await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`,{method:'POST',headers:H,body})}
+if(!r.ok)throw new Error('Spotify '+r.status+' (creazione)');id=(await r.json()).id;p.sp=id;p.u=Date.now();save();K.plSp=K.plSp||{};delete K.plSp[pid];saveKeys()}
+say('Controllo la playlist…');const cur=await spPlRead(id,H);if(!cur)throw new Error('Spotify non risponde, riprova tra poco');
+plDetect(pid,new Set(cur.map(x=>x.k)));
+const want=plTracks(pid),wk=new Set(want.map(t=>t.k)),seen={},del=[],W={},rep=[];want.forEach((t,i)=>{W[t.k]=t;t._i=i});
+cur.forEach(x=>{if(!wk.has(x.k)&&(p.tr||[]).some(t=>t.k===x.k)){del.push(x.uri);return}
+if(W[x.k]&&W[x.k].rm&&x.uri!==W[x.k].u){del.push(x.uri);if(!rep.includes(W[x.k]))rep.push(W[x.k]);return}
+if(seen[x.k]&&seen[x.k]!==x.uri)del.push(x.uri);else seen[x.k]=x.uri});
+if(del.length){say('Tolgo i brani esclusi e le versioni vecchie…');await spPlDel(id,H,[...new Set(del)])}
+/* i brani nuovi o rimasterizzati vanno al loro posto, in ordine di uscita */
+const addT=want.filter(t=>!seen[t.k]);const add=addT.map(t=>t.u);
+if(addT.length){say(`Aggiungo ${addT.length} brani…`);const Rk=cur.filter(x=>!del.includes(x.uri)&&W[x.k]).map(x=>W[x.k]._i);const tail=[];
+for(const t of addT){const pos=Rk.filter(i=>i<t._i).length;if(pos>=Rk.length||tail.length){tail.push(t.u);Rk.push(t._i);continue}
+const body=JSON.stringify({uris:[t.u],position:pos});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiunta brani)');Rk.splice(pos,0,t._i)}
+if(tail.length)await spPlAdd(id,H,tail)}
+want.forEach(t=>delete t._i);if(rep.length&&!quiet)toast(rep.length===1?`«${rep[0].t}»: messa la versione rimasterizzata`:`${rep.length} brani sostituiti con la versione rimasterizzata`);p.rep=rep.length;
+K.plSp=K.plSp||{};K.plSp[pid]=[...new Set([...Object.keys(seen).filter(k=>wk.has(k)),...want.filter(t=>add.includes(t.u)).map(t=>t.k)])];saveKeys();
+say(`Playlist allineata: ${want.length} brani${add.length?` · aggiunti ${add.length}`:''}${del.length?` · tolti ${del.length}`:''}`);return true}
+function plDetect(pid,ks){const p=S.pls[pid];const prev=(K.plSp||{})[pid];let n=0;const T={};(p.tr||[]).forEach(t=>T[t.k]=t);
+if(prev&&ks.size){const gone=prev.filter(k=>T[k]&&!ks.has(k)&&!plHid(pid,k));const cap=Math.max(15,Math.round(prev.length*.1));
+if(gone.length&&gone.length<=cap){S.plHide=S.plHide||{};gone.forEach(k=>{S.plHide[pid+'|'+k]={t:T[k].t,a:T[k].a,h:1,sp:1,u:Date.now()};n++});save();toast(n===1?`«${T[gone[0]].t}» tolto anche dalla playlist di ${p.a}`:`${n} brani tolti anche dalla playlist di ${p.a}`)}}
+K.plSp=K.plSp||{};K.plSp[pid]=[...ks].filter(k=>T[k]&&!plHid(pid,k));saveKeys();return n}
+async function plCheck(pid,force=false){const p=(S.pls||{})[pid];if(!p||!p.sp||!K.spOk2||!K.spRef)return 0;K.plChk=K.plChk||{};if(!force&&Date.now()-(K.plChk[pid]||0)<5*60000)return 0;K.plChk[pid]=Date.now();saveKeys();
+try{const tok=await spToken();if(!tok)return 0;const cur=await spPlRead(p.sp,{Authorization:'Bearer '+tok});return cur?plDetect(pid,new Set(cur.map(x=>x.k))):0}catch(e){return 0}}
+/* ogni giorno: se l'artista ha pubblicato qualcosa di nuovo lo aggiunge, senza doppioni */
+async function plAuto(){for(const pid of Object.keys(S.pls||{})){const p=S.pls[pid];if(!p.sp)continue;await plCheck(pid);K.plDay=K.plDay||{};if(Date.now()-(K.plDay[pid]||0)<20*3600e3)continue;K.plDay[pid]=Date.now();saveKeys();
+try{const tok=await spToken();if(!tok)continue;const H={Authorization:'Bearer '+tok};const AL=await spGetAll(`https://api.spotify.com/v1/artists/${p.sid}/albums?include_groups=album,single,compilation&market=IT&limit=50`,H).catch(()=>null);if(!AL)continue;
+const nu=AL.filter(a=>!(p.al||[]).includes(a.id));if(!nu.length)continue;const before=new Set((p.tr||[]).map(t=>t.k));await plBuild(pid);const fresh=(p.tr||[]).filter(t=>!before.has(t.k));await plSync(pid,()=>{},true);
+if(p.rep)toast(p.rep===1?`Playlist di ${p.a}: un brano sostituito con la versione rimasterizzata`:`Playlist di ${p.a}: ${p.rep} brani sostituiti con la versione rimasterizzata`);
+if(fresh.length)toast(fresh.length===1?`Nuovo brano di ${p.a} nella sua playlist: «${fresh[0].t}»`:`${fresh.length} nuovi brani di ${p.a} nella sua playlist`)}catch(e){}}}
+window.plNew=function(){const A=Object.entries(S.artists).sort((a,b)=>(b[1].prio?1:0)-(a[1].prio?1:0)||sortName(a[1].name).localeCompare(sortName(b[1].name)));
+const s=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Nuova playlist</div><h1 style="font-size:30px;margin:4px 0 6px">Di quale artista?</h1><p class="small muted" style="line-height:1.5;margin:0 0 12px">Tutti i suoi brani in studio, da album, EP e singoli, ognuno una volta sola, in ordine di uscita.</p>
+<div class="sbox" style="margin-bottom:10px">${I.search}<input id="plq" type="search" placeholder="Cerca tra i tuoi artisti…" autocomplete="off"></div>
+<div id="pll">${A.map(([id,a])=>`<button class="li" data-s="${esc(norm(a.name))}" onclick="plCreate('${id}')" style="width:100%;text-align:left"><div class="tx"><b>${esc(a.name)}</b><span>${a.prio?'★ Prioritario':'&nbsp;'}</span></div>${Object.values(S.pls||{}).some(p=>p.aid===id)?'<span class="small" style="color:var(--gold)">già creata</span>':''}</button>`).join('')}</div>`);
+$('#plq',s).oninput=e=>{const v=norm(e.target.value);s.querySelectorAll('#pll .li').forEach(b=>b.style.display=!v||b.dataset.s.includes(v)?'':'none')}};
+window.plCreate=async function(aid){document.querySelectorAll('.sheet').forEach(x=>x.remove());const ex=Object.entries(S.pls||{}).find(([,p])=>p.aid===aid);if(ex)return vPlaylist(ex[0]);
+const a=S.artists[aid];if(!a)return;if(!K.spRef||!K.spOk2){toast('Ricollega Spotify per dare il permesso di creare playlist');sessionStorage.setItem('sp-only',1);K.spOk2=1;saveKeys();setTimeout(spLogin,900);return}
+const pid='a'+aid.replace(/-/g,'').slice(0,10);S.pls=S.pls||{};S.pls[pid]={aid,a:a.name,sid:a.spotifyId||'',kind:'artist',u:Date.now()};
+const s=sheet(`<h2 style="margin-bottom:6px">${esc(a.name)}</h2><p class="muted" id="plst">Preparo la playlist…</p><div class="load"><div class="spin"></div></div>`);const say=t=>{const e=$('#plst',s);if(e)e.textContent=t};
+try{await plBuild(pid,say);await plSync(pid,say);s.remove();vPlaylist(pid);if(location.hash.startsWith('#collezione'))render()}catch(e){delete S.pls[pid];save();s.querySelector('.in').innerHTML=`<h2>Non ci sono riuscito</h2><p class="muted">${esc(e.message||String(e))}</p><button class="btn" style="margin-top:14px" onclick="this.closest('.sheet').remove()">Chiudi</button>`}};
+window.vPlaylist=function(pid){const p=(S.pls||{})[pid];if(!p)return;const T=plTracks(pid);const ys=T.map(t=>t.d.slice(0,4)).filter(Boolean).sort();let lastAl='';
+const row=(t,i)=>{const h=t.al!==lastAl?`<div class="plal"><span>${esc(t.al)}</span><span>${t.d.slice(0,4)}${t.ty==='single'?' · singolo/EP':t.ty==='compilation'?' · raccolta (inediti)':''}</span></div>`:'';lastAl=t.al;
+return h+`<div class="trk wrsw" data-k="${esc(t.k)}" data-s="${esc(norm(t.t)+' '+norm(t.al))}" data-ar="" data-i="${i+1}" data-t="${esc(t.t)}" data-a="${esc(t.a)}"><span class="no">${i+1}</span><div style="width:44px;height:44px;border-radius:7px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)"><div class="wtile ${t.img?'ok':''}" ${t.img?`style="background-image:url('${esc(t.img)}')"`:''}></div></div><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.al)} · ${t.d.slice(0,4)}</span>${t.rm?`<br><span class="small" style="color:var(--gold);font-weight:600">✦ Rimasterizzato ${esc(t.rm.slice(0,4))}</span>`:''}</span><a class="play" style="background:rgba(30,215,96,.15);color:#1ed760" target="_blank" href="https://open.spotify.com/track/${esc((t.u||'').split(':').pop())}" title="Apri su Spotify"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></a><button class="wrx" onclick="plHideTrack(this)" aria-label="Togli dalla playlist" title="Togli dalla playlist">${I.wrx}</button><button class="wrdel" onclick="plHideTrack(this)">${I.wrx}Elimina</button></div>`};
+const Hd=Object.entries(S.plHide||{}).filter(([k,o])=>k.startsWith(pid+'|')&&o.h===1);
+const sh=sheet(`<div data-pl="${pid}"><div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Playlist · tutti i brani in studio</div><h1 style="font-size:34px;margin:4px 0 6px">${esc(p.a)}</h1>
+<p class="small muted" style="line-height:1.5;margin:0 0 12px"><b style="color:var(--text)">${T.length} brani</b>${ys.length?` · dal ${ys[0]} al ${ys[ys.length-1]}`:''} · album, EP e singoli, ognuno una volta sola. Quando esce qualcosa di nuovo si aggiunge da sola.</p>
+<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${p.sp?`<a class="btn" style="background:#1ed760;color:#0b2414" href="https://open.spotify.com/playlist/${p.sp}">Apri su Spotify</a>`:''}<button class="btn ghost" id="plsync">${p.sp?'Aggiorna':'Crea su Spotify'}</button><button class="btn ghost awlens" id="awlens" aria-label="Cerca un brano">${I.search}</button></div>
+<div id="plst2" class="small muted" style="margin-top:8px"></div>
+<div id="awbox" class="awbox"><div class="sbox">${I.search}<input id="awq" type="search" placeholder="Brano o album…" autocomplete="off"></div><button id="awx" class="awx" aria-label="Chiudi ricerca">✕</button></div><div id="awres" class="small" style="margin:2px 0 4px"></div>
+<p class="small muted wrtip" style="margin:10px 0 0"><span class="wrt1">Scorri un brano verso sinistra per toglierlo</span><span class="wrt2">Passa sopra un brano e premi il segno meno per toglierlo</span>: sparisce anche da Spotify. Se lo togli su Spotify, l'app se ne accorge da sola.</p>
+<div class="wrlist" style="margin-top:6px">${T.map(row).join('')}</div>
+${Hd.length?`<details class="wrhid"><summary>Tolti dalla playlist · ${Hd.length}</summary><p class="small muted" style="margin:6px 0 4px">Non compaiono né qui né su Spotify. Puoi rimetterli quando vuoi.</p>${Hd.map(([k,o])=>`<div class="trk" data-k="${esc(k.slice(pid.length+1))}"><span class="tt">${esc(o.t)}</span><button class="btn sm ghost" onclick="plRestore(this,'${pid}')">Rimetti</button></div>`).join('')}</details>`:''}
+<button class="small muted" style="display:block;margin:26px auto 4px;text-decoration:underline" id="pldel">Togli dalle mie playlist</button></div>`);
+fillCovers(sh);wrSwipe(sh,plHideTrack);wrSearch(sh,(n,top,pos)=>n?`<b style="color:var(--gold)">${n} ${n===1?'brano':'brani'}</b> · ${pos.length===1?'posizione':'posizioni'} ${pos.slice(0,12).join(', ')}${pos.length>12?'…':''}`:'<span class="muted">Nessun brano trovato</span>');
+$('#plsync',sh).onclick=async()=>{const st=$('#plst2',sh);try{if(!p.sp||Date.now()-(p.at||0)>3600e3)await plBuild(pid,t=>st.textContent=t);await plSync(pid,t=>st.textContent=t);setTimeout(()=>{if(sh.isConnected){sh.remove();vPlaylist(pid)}},1200)}catch(e){st.textContent=e.message||String(e)}};
+const db=$('#pldel',sh);db.onclick=()=>{if(db.dataset.ok){delete S.pls[pid];tomb('p:'+pid);save();sh.remove();toast('Playlist tolta dall\'app (su Spotify resta)');render();return}db.dataset.ok=1;db.textContent='Tocca ancora per confermare'};
+plCheck(pid).then(n=>{if(n&&sh.isConnected){sh.remove();vPlaylist(pid)}})};
+window.plHideTrack=function(b){const row=b.closest('.trk');const pid=row.closest('[data-pl]')?.dataset.pl;if(!pid)return;const k=row.dataset.k;const t={t:row.dataset.t,a:row.dataset.a};const key=pid+'|'+k;S.plHide=S.plHide||{};S.plHide[key]={t:t.t,a:t.a,h:1,u:Date.now()};save();
+row.classList.remove('wropen');row.classList.add('wrgone');setTimeout(()=>row.style.display='none',320);
+wrUndo(t,()=>{S.plHide[key]={t:t.t,a:t.a,h:0,u:Date.now()};save();row.style.display='';row.style.transform='';row.classList.remove('wrgone');plSync(pid,()=>{},true).catch(()=>{})},'dalla playlist');
+(async()=>{try{const p=S.pls[pid];if(!p.sp||!K.spOk2)return;const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const cur=await spPlRead(p.sp,H);if(!cur)return;const U=cur.filter(x=>x.k===k).map(x=>x.uri);if(U.length)await spPlDel(p.sp,H,U);K.plSp=K.plSp||{};K.plSp[pid]=(K.plSp[pid]||[]).filter(x=>x!==k);saveKeys()}catch(e){}})()};
+window.plRestore=function(b,pid){const row=b.closest('.trk');const key=pid+'|'+row.dataset.k;const o=(S.plHide||{})[key];if(!o)return;S.plHide[key]={...o,h:0,u:Date.now()};save();row.remove();toast('Rimesso nella playlist: «'+o.t+'»');plSync(pid,()=>{},true).catch(()=>{})};
+function plCard(pid){const p=S.pls[pid];const T=plTracks(pid);const ims=[...new Set(T.map(t=>t.img).filter(Boolean))].reverse().slice(0,4);const ys=T.map(t=>t.d.slice(0,4)).filter(Boolean).sort();
+return `<button class="plcard" onclick="vPlaylist('${pid}')"><div class="mos sm">${[0,1,2,3].map(i=>ims[i]?`<div class="wtile ok" style="background-image:url('${esc(ims[i])}')"></div>`:'<div class="wtile"></div>').join('')}</div><div style="flex:1;min-width:0"><div style="font-family:var(--serif);font-size:19px">${esc(p.a)}</div><div class="small muted">${T.length} brani${ys.length?` · ${ys[0]}–${ys[ys.length-1]}`:''} · tutti i brani in studio</div></div>${p.sp?`<a onclick="event.stopPropagation()" href="https://open.spotify.com/playlist/${p.sp}" class="plgo" aria-label="Apri su Spotify"><svg viewBox="0 0 24 24" width="15" height="15" fill="#0b2414"><path d="M7 4v16l13-8z"/></svg></a>`:''}</button>`}
 window.playWrapped=async function(y){const w=(S.wrapped||{})[y];if(!w)return;let id=w.plId;
 if(!id&&w.plName){const tok=await spToken();if(tok){try{let u='https://api.spotify.com/v1/me/playlists?limit=50',n=0;while(u&&n<10&&!id){const r=await fetch(u,{headers:{Authorization:'Bearer '+tok}});if(!r.ok)break;const j=await r.json();const m=(j.items||[]).find(p=>p&&p.name===w.plName);if(m)id=m.id;u=j.next;n++}
 if(id){w.plId=id;save()}}catch(e){}}}
@@ -1195,7 +1310,7 @@ function allWrapped(){const W=Object.entries(S.wrapped||{});const M={};
 W.forEach(([y,w])=>(w.pl||w.tr||[]).forEach((t,i)=>{const k=norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);if(!k||k==='|'||wrHidden(k))return;const o=M[k]||(M[k]={t:t.t,a:t.a,img:t.img||'',u:t.u||'',ry:t.ry||'',years:[],best:999});if(!o.ry&&t.ry)o.ry=t.ry;if(!o.years.includes(y))o.years.push(y);o.best=Math.min(o.best,i);if(!o.u&&t.u)o.u=t.u;if(!o.img&&t.img)o.img=t.img}));
 return Object.values(M).sort((a,b)=>b.years.length-a.years.length||a.best-b.best)}
 window.vAllWrapped=async function(){const L=allWrapped();const PLS=(await idb.get('plays'))||null;if(PLS)L.forEach(t=>{t.pc=PLS[norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0])]||0});const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Tutti i miei Wrapped</div><h1 style="font-size:34px;margin:4px 0 6px">${L.length} brani</h1>
-<p class="small muted" style="line-height:1.5;margin:0 0 12px">Tutti i brani di tutte le tue playlist Wrapped, una volta sola. In cima quelli presenti in più anni.${PLS?' Gli ascolti vengono dalla tua cronologia Spotify.':' Per vedere quante volte hai ascoltato ogni brano carica la cronologia Spotify in "I miei anni".'}</p>
+<p class="small muted" style="line-height:1.5;margin:0 0 12px">Tutti i brani di tutte le tue playlist Wrapped, una volta sola. In cima quelli presenti in più anni.${PLS?' Gli ascolti vengono dalla tua cronologia Spotify.':' Per vedere quante volte hai ascoltato ogni brano carica la cronologia Spotify in "I miei Wrapped".'}</p>
 <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="spsync" style="background:#1ed760;color:#0b2414">${S.settings.allPl?'Aggiorna su Spotify':'Crea su Spotify'}</button>${S.settings.allPl?`<a class="btn ghost" href="https://open.spotify.com/playlist/${S.settings.allPl}">Apri la playlist</a>`:''}<button class="btn ghost" id="cplist">Copia l'elenco</button><button class="btn ghost awlens" id="awlens" aria-label="Cerca">${I.search}</button>${S.settings.allPl?'<button class="btn ghost" id="spver">✓ Verifica</button>':''}</div>
 <div id="spst" class="small muted" style="margin-top:8px"></div>
 <div id="awbox" class="awbox"><div class="sbox">${I.search}<input id="awq" type="search" placeholder="Brano o artista…" autocomplete="off"></div><button id="awx" class="awx" aria-label="Chiudi ricerca">✕</button></div>
@@ -1261,7 +1376,7 @@ if(w['2026']&&w.sempre&&!w['2026'].min&&!/(19|20)\d\d/.test(w['2026'].plName||''
 function mergeState(L,R){if(!R)return L;const out=Object.assign(blank(),R,L);const del=Object.assign({},R.del||{},L.del||{});
 for(const k in del){const o=(L.del||{})[k]||0,r=(R.del||{})[k]||0;del[k]=Math.max(o,r)}
 const mm=(a,b,pre)=>{const o={};for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){const x=(a||{})[k],y=(b||{})[k];const w=!x?y:!y?x:((x.u||0)>=(y.u||0)?x:y);if(del[pre+k]&&del[pre+k]>(w.u||w.addedAt||0))continue;o[k]=w}return o};
-out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');out.wrHide=mm(L.wrHide,R.wrHide,'h:');
+out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');out.wrHide=mm(L.wrHide,R.wrHide,'h:');out.pls=mm(L.pls,R.pls,'p:');out.plHide=mm(L.plHide,R.plHide,'q:');
 const dm={};[...(R.diary||[]),...(L.diary||[])].forEach(c=>{const p=dm[c.id];if(!p||(c.u||0)>=(p.u||0))dm[c.id]=c});out.diary=Object.values(dm).filter(c=>!(del['c:'+c.id]&&del['c:'+c.id]>(c.u||0)));
 out.seen=Object.assign({},R.seen||{},L.seen||{});for(const k in out.seen)if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old';
 out.seenGigs=Object.assign({},R.seenGigs||{},L.seenGigs||{});out.wrapped=Object.assign({},R.wrapped||{},L.wrapped||{});for(const y in out.wrapped)if(del['w:'+y]&&del['w:'+y]>(out.wrapped[y].u||0))delete out.wrapped[y];
@@ -1380,7 +1495,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();setTimeout(introPackBuild,4000)},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();setTimeout(introPackBuild,4000);setTimeout(plAuto,9000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
