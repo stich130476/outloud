@@ -59,7 +59,11 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em
 .ph small{display:block;font-family:var(--sans);font-size:10px;opacity:.7;margin-top:4px}
 /* news */
 .news{width:min(34vw,146px)}
-.news .t{font-size:15px!important;margin-top:8px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.news .t{font-size:15px!important;margin-top:8px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.news .a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.news .m{flex-direction:column;align-items:flex-start!important;gap:5px!important}
+@media(max-width:699px){.hscroll:has(>.news){gap:12px}.hscroll>.news{width:calc((100vw - 38px - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))/3)}}
+.ngrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px;margin-top:6px}.ngrid .news{width:auto!important;min-width:0}
+@media(min-width:700px){.ngrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:24px 18px}}
 .news .a{font-size:12px!important}
 .news .m .chip{font-size:10.5px;padding:3px 8px}
 .news.prio .cov{box-shadow:0 0 0 2px var(--gold),var(--shadow)}
@@ -397,7 +401,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.98';
+const VER='1.99';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -728,6 +732,13 @@ function render(){const{v,arg}=route();renderNav(v);const id=++renderId;const ap
 const views={home:vHome,cerca:vSearch,artisti:vArtists,artista:vArtist,album:vAlbum,concerti:vConcerts,collezione:vCollection,impostazioni:vSettings};
 (views[v]||vHome)(app,arg,()=>id===renderId)}
 
+/* ---------- TUTTE LE NOVITÀ: finestra a tre colonne, divisa per mese ---------- */
+window.vAllNews=function(){const L=(window._nAll||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));const card=window._nCard;if(!card)return;const by={};L.forEach(x=>{const m=x.d.slice(0,7);(by[m]=by[m]||[]).push(x)});
+const mn=m=>{const s=new Date(m+'-15').toLocaleDateString('it-IT',{month:'long',year:'numeric'});return s.charAt(0).toUpperCase()+s.slice(1)};const pr=L.filter(x=>isPrio(x.aid)).length;
+const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">I tuoi artisti</div><h1 style="font-size:34px;margin:4px 0 6px">Tutte le novità</h1>
+<p class="small muted" style="margin:0 0 6px;line-height:1.5"><b style="color:var(--text)">${L.length} uscite</b> degli ultimi mesi, dalla più recente${pr?` · ${pr} dei tuoi prioritari <span style="color:var(--gold)">★</span>`:''}.</p>
+${Object.entries(by).map(([m,X])=>`<div class="plal"><span>${mn(m)}</span><span>${X.length} ${X.length===1?'uscita':'uscite'}</span></div><div class="ngrid">${X.map(card).join('')}</div>`).join('')}`);
+fillCovers(sh);sh.querySelectorAll('a.news').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>sh.remove(),50)))};
 /* ---------- HOME ---------- */
 async function vHome(app,_,ok){const d=new Date();const dstr=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 const n=Object.keys(S.artists).length;
@@ -760,8 +771,10 @@ const prioHtml=html;html=html0;
 html+=prioHtml;
 html+=`<div class="sec"><h2>I tuoi artisti</h2><a class="more" href="#artisti">Tutti</a></div><div class="hscroll">${Object.values(S.artists).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)).slice(0,20).map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name)}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
 if(fut.length)html+=`<div class="sec"><h2>In arrivo</h2></div><div class="hscroll">${fut.map(card).join('')}</div>`;
-html+=`<div class="sec"><h2>Novità${nnew?` <span class="badge">${nnew}</span>`:''}</h2>${nnew?'<button class="more" onclick="markAll()">Segna come viste</button>':''}</div>`;
-html+=past.length?`<div class="hscroll">${past.sort((a,b)=>(isPrio(b.aid)-isPrio(a.aid))||b.d.localeCompare(a.d)).map(card).join('')}</div>`:`<div class="card muted small">${S.lastCheck?'Nessuna uscita negli ultimi due mesi e mezzo.':'Sto preparando le discografie: la prima volta ci vuole qualche minuto.'}</div>`;
+/* in Home solo l'ultimo mese; «Tutte» apre l'elenco completo a tre colonne */
+const d30=new Date(Date.now()-30*DAY).toISOString().slice(0,10);const p30=past.filter(x=>x.d>=d30);window._nAll=past.slice();window._nCard=card;
+html+=`<div class="sec"><h2>Novità${nnew?` <span class="badge">${nnew}</span>`:''}</h2><span class="row" style="gap:14px">${nnew?'<button class="more" onclick="markAll()">Segna come viste</button>':''}${past.length?`<button class="more" onclick="vAllNews()">Tutte · ${past.length}</button>`:''}</span></div>`;
+html+=p30.length?`<div class="hscroll">${p30.sort((a,b)=>(isPrio(b.aid)-isPrio(a.aid))||b.d.localeCompare(a.d)).map(card).join('')}</div>`:`<div class="card muted small">${S.lastCheck?(past.length?'Nessuna uscita nell\'ultimo mese: le precedenti sono in «Tutte».':'Nessuna uscita negli ultimi due mesi e mezzo.'):'Sto preparando le discografie: la prima volta ci vuole qualche minuto.'}</div>`;
 html+=`<div id="disco3"></div>`;
 if(S.settings.tm)html+=`<div class="sec"><h2>Concerti in Italia</h2><a class="more" href="#concerti">Tutti</a></div><div id="hc">${loading}</div>`;
 if(otd.length)html+=`<div class="sec"><h2>Accadde oggi</h2></div>${otd.map(x=>`<a class="li" href="#album/${x.id}"><div class="th">${coverImg(x.id,x.artist,x.t)}</div><div class="tx"><b>${esc(x.t)}</b><span>${esc(x.artist)} · usciva ${x.yrs} ${x.yrs===1?'anno':'anni'} fa</span></div></a>`).join('')}`;
