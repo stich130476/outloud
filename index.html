@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.94';
+const VER='1.95';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1208,6 +1208,8 @@ const plTail=n=>((n.match(/(?:\s[-–]\s|\(|\[)([^()\[\]]*)[)\]]?\s*$/)||[])[1]|
 const plBase=n=>baseTitle(n).replace(/\s[-–]\s(.*)$/,(m,t)=>PLRM.test(t)||/\b(version|versione|stereo|single|from|feat|ft\.|bonus|remaster|\d{4})\b/i.test(t)||PLSOFT.test(t)?'':m).replace(/\s*[\(\[][^\)\]]*\b(19|20)\d\d\b[^\)\]]*[\)\]]/g,'').replace(/\s*[\(\[][^\)\]]*(versione|version|registrat|re-?record|nuova|new)[^\)\]]*[\)\]]/ig,'').trim();
 const plK=name=>norm(plBase(name));
 function plAltKeep(t,a,alts){const n=t.name;if(/\b(live|dal vivo|unplugged|karaoke|commentary|interview|intervista)\b/i.test(n)||/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(n))return;
+/* provini e strumentali di brani mai usciti: no (scelta di Stefano, 5/12) */
+if(/\b(demos?|provini?|instrumental|strumentale)\b/i.test(n.split(/\s[-–]\s/).slice(1).join(' ')+' '+((n.match(/[\(\[]([^\)\]]*)[\)\]]/)||[])[1]||'')))return;
 const base=n.split(/\s[-–]\s/)[0].replace(/\s*[\(\[][^\)\]]*(mix|remix|rmx|version|take|demo|rough|session|instrumental|edit|outtake|rehearsal)[^\)\]]*[\)\]]/ig,'').trim();const k=norm(baseTitle(base)||base);if(!k)return;
 const tl=n.slice(base.length);const rank=/outtake|b-side/i.test(tl)?1:/remix|rmx|rework/i.test(tl)?5:/instrumental/i.test(tl)?4:/rehearsal|demo/i.test(tl)?3:2;
 const o={k,t:n,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,al:a.n,ty:a.ty,d:a.d,img:a.img,dn:t.disc_number||1,tn:t.track_number||0,alt:1,rk:rank};
@@ -1230,9 +1232,9 @@ function sp429(r){if(spBlocked())return;const ra=+(r&&r.headers.get('Retry-After
 async function spGetAll(u,H,max=40){const out=[];let n=0,w=0;while(u&&n<max){if(spBlocked())throw new Error(spWait());const r=await fetch(u,{headers:H});
 if(r.status===429){const ra=+r.headers.get('Retry-After')||0;if(w<1&&ra&&ra<=10){w++;await sleep(ra*1000);continue}sp429(r);throw new Error(spWait())}
 if(!r.ok)throw new Error('Spotify '+r.status);if(K.sp429n){K.sp429n=0;saveKeys()}const j=await r.json();out.push(...(j.items||[]));u=j.next;n++}return out}
-async function spPlRead(id,H){for(const ep of['items','tracks']){const L=[];let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,got=false,bad=false;
+async function spPlRead(id,H,pid){const U2K={};if(pid)((S.pls[pid]||{}).tr||[]).forEach(t=>{if(t.u)U2K[t.u]=t.k});const fix=L=>{L.forEach(x=>{if(U2K[x.uri])x.k=U2K[x.uri]});return L};for(const ep of['items','tracks']){const L=[];let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,got=false,bad=false;
 while(u&&n<40){const r=await fetch(u,{headers:H});if(r.status===429){sp429(r);return null}if(!r.ok){bad=true;break}got=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(t&&t.uri&&t.name)L.push({uri:t.uri,k:plK(t.name)})});u=j.next;n++}
-if(got)return bad||u?null:L}return null}
+if(got)return bad||u?null:fix(L)}return null}
 async function spPlDel(id,H,U){for(let i=0;i<U.length;i+=100){const body=JSON.stringify({items:U.slice(i,i+100).map(uri=>({uri})),tracks:U.slice(i,i+100).map(uri=>({uri}))});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'DELETE',headers:H,body});if(!r.ok)await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'DELETE',headers:H,body})}}
 async function spPlAdd(id,H,U){for(let i=0;i<U.length;i+=100){const body=JSON.stringify({uris:U.slice(i,i+100)});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiunta brani)')}}
 /* legge da Spotify album, EP, singoli e raccolte; tiene la prima versione in studio di ogni brano: prima gli album, poi EP e singoli, poi le raccolte (solo gli inediti) */
@@ -1282,7 +1284,7 @@ if(id){const r=await fetch(`https://api.spotify.com/v1/playlists/${id}`,{headers
 if(!id){say('Creo la playlist su Spotify…');const body=JSON.stringify({name,description:`Tutti i brani in studio di ${p.a} (album, EP e singoli), una volta sola. Creata con OutLoud!`,public:false});
 let r=await fetch('https://api.spotify.com/v1/me/playlists',{method:'POST',headers:H,body});if(!r.ok){const me=await (await fetch('https://api.spotify.com/v1/me',{headers:H})).json();r=await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`,{method:'POST',headers:H,body})}
 if(!r.ok)throw new Error('Spotify '+r.status+' (creazione)');id=(await r.json()).id;p.sp=id;p.u=Date.now();save();K.plSp=K.plSp||{};delete K.plSp[pid];saveKeys()}
-say('Controllo la playlist…');const cur=await spPlRead(id,H);if(!cur)throw new Error('Spotify non risponde, riprova tra poco');
+say('Controllo la playlist…');const cur=await spPlRead(id,H,pid);if(!cur)throw new Error('Spotify non risponde, riprova tra poco');
 const ours=new Set((K.plSp||{})[pid]||[]);plDetect(pid,new Set(cur.map(x=>x.k)));
 const want=plTracks(pid),wk=new Set(want.map(t=>t.k)),seen={},del=[],W={},rep=[];want.forEach((t,i)=>{W[t.k]=t;t._i=i});
 cur.forEach(x=>{if(!wk.has(x.k)&&(ours.has(x.k)||(p.tr||[]).some(t=>t.k===x.k))){del.push(x.uri);return}
@@ -1297,7 +1299,7 @@ for(const t of addT){const pos=Rk.filter(i=>i<t._i).length;if(pos>=Rk.length||ta
 const body=JSON.stringify({uris:[t.u],position:pos});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiunta brani)');Rk.splice(pos,0,t._i)}
 if(tail.length)await spPlAdd(id,H,tail)}
 /* ordine per anno di nascita dei dischi: se su Spotify è diverso, lo rimette in fila */
-try{const now=await spPlRead(id,H);if(now){const seq=now.filter(x=>wk.has(x.k)).map(x=>x.k).join('|'),ws=want.map(t=>t.k).join('|');
+try{const now=await spPlRead(id,H,pid);if(now){const seq=now.filter(x=>wk.has(x.k)).map(x=>x.k).join('|'),ws=want.map(t=>t.k).join('|');
 if(seq!==ws&&now.length<=1000){say('Rimetto i brani in ordine di uscita…');const extra=now.filter(x=>!wk.has(x.k)).map(x=>x.uri);const U=[...want.map(t=>t.u),...extra];
 const body=JSON.stringify({uris:U.slice(0,100)});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'PUT',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'PUT',headers:H,body});
 if(r.ok&&U.length>100)await spPlAdd(id,H,U.slice(100))}}}catch(e){}
@@ -1309,7 +1311,7 @@ if(prev&&ks.size){const gone=prev.filter(k=>T[k]&&!ks.has(k)&&!plHid(pid,k));con
 if(gone.length&&gone.length<=cap){S.plHide=S.plHide||{};gone.forEach(k=>{S.plHide[pid+'|'+k]={t:T[k].t,a:T[k].a,h:1,sp:1,u:Date.now()};n++});save();toast(n===1?`«${T[gone[0]].t}» tolto anche dalla playlist di ${p.a}`:`${n} brani tolti anche dalla playlist di ${p.a}`)}}
 K.plSp=K.plSp||{};K.plSp[pid]=[...ks].filter(k=>T[k]&&!plHid(pid,k));saveKeys();return n}
 async function plCheck(pid,force=false){const p=(S.pls||{})[pid];if(!p||!p.sp||!K.spOk2||!K.spRef||spBlocked())return 0;K.plChk=K.plChk||{};if(!force&&Date.now()-(K.plChk[pid]||0)<5*60000)return 0;K.plChk[pid]=Date.now();saveKeys();
-try{const tok=await spToken();if(!tok)return 0;const cur=await spPlRead(p.sp,{Authorization:'Bearer '+tok});return cur?plDetect(pid,new Set(cur.map(x=>x.k))):0}catch(e){return 0}}
+try{const tok=await spToken();if(!tok)return 0;const cur=await spPlRead(p.sp,{Authorization:'Bearer '+tok},pid);return cur?plDetect(pid,new Set(cur.map(x=>x.k))):0}catch(e){return 0}}
 /* ogni giorno: se l'artista ha pubblicato qualcosa di nuovo lo aggiunge, senza doppioni */
 async function plAuto(){if(spBlocked())return;for(const pid of Object.keys(S.pls||{})){const p=S.pls[pid];
 /* playlist preparata da Claude (pend): la crea qui, al primo avvio con Spotify collegato */
@@ -1349,7 +1351,7 @@ plCheck(pid).then(n=>{if(n&&sh.isConnected){sh.remove();vPlaylist(pid)}})};
 window.plHideTrack=function(b){const row=b.closest('.trk');const pid=row.closest('[data-pl]')?.dataset.pl;if(!pid)return;const k=row.dataset.k;const t={t:row.dataset.t,a:row.dataset.a};const key=pid+'|'+k;S.plHide=S.plHide||{};S.plHide[key]={t:t.t,a:t.a,h:1,u:Date.now()};save();
 row.classList.remove('wropen');row.classList.add('wrgone');setTimeout(()=>row.style.display='none',320);
 wrUndo(t,()=>{S.plHide[key]={t:t.t,a:t.a,h:0,u:Date.now()};save();row.style.display='';row.style.transform='';row.classList.remove('wrgone');plSync(pid,()=>{},true).catch(()=>{})},'dalla playlist');
-(async()=>{try{const p=S.pls[pid];if(!p.sp||!K.spOk2)return;const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const cur=await spPlRead(p.sp,H);if(!cur)return;const U=cur.filter(x=>x.k===k).map(x=>x.uri);if(U.length)await spPlDel(p.sp,H,U);K.plSp=K.plSp||{};K.plSp[pid]=(K.plSp[pid]||[]).filter(x=>x!==k);saveKeys()}catch(e){}})()};
+(async()=>{try{const p=S.pls[pid];if(!p.sp||!K.spOk2)return;const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const cur=await spPlRead(p.sp,H,pid);if(!cur)return;const U=cur.filter(x=>x.k===k).map(x=>x.uri);if(U.length)await spPlDel(p.sp,H,U);K.plSp=K.plSp||{};K.plSp[pid]=(K.plSp[pid]||[]).filter(x=>x!==k);saveKeys()}catch(e){}})()};
 /* aggiungere a mano una rarità che Spotify non elenca tra i dischi dell'artista */
 window.plAddSheet=function(pid){const p=S.pls[pid];const s=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Aggiungi un brano</div><h1 style="font-size:28px;margin:4px 0 6px">${esc(p.a)}</h1>
 <p class="small muted" style="line-height:1.5;margin:0 0 12px">Per i brani rari che non stanno nei dischi dell'artista su Spotify: lati B, raccolte, colonne sonore. Scrivi il titolo e scegli la versione giusta.</p>
@@ -1359,9 +1361,9 @@ try{const tok=await spToken();if(!tok)throw new Error('Collega Spotify nelle Imp
 for(const q of[`track:"${v}" artist:"${p.a}"`,`${v} ${p.a}`]){const r=await fetch(`https://api.spotify.com/v1/search?type=track&market=IT&limit=10&q=${enc(q)}`,{headers:H});if(r.ok)(((await r.json()).tracks||{}).items||[]).forEach(t=>{if(t&&!L.some(x=>x.uri===t.uri)&&(t.artists||[]).some(x=>x.id===p.sid))L.push(t)});if(L.length>=6)break}
 const have=new Set(plTracks(pid).map(t=>t.u));
 box.innerHTML=L.length?L.map((t,i)=>`<button class="li" style="width:100%;text-align:left" data-i="${i}"><div class="tx"><b>${esc(t.name)}</b><span>${esc(t.album.name)} · ${(t.album.release_date||'').slice(0,4)}</span></div>${have.has(t.uri)?'<span class="small" style="color:var(--gold)">già presente</span>':`<span class="small" style="color:var(--gold);font-weight:700">＋</span>`}</button>`).join(''):'<p class="muted small">Non lo trovo su Spotify con questo titolo. Prova a scriverlo in un altro modo.</p>';
-box.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const t=L[+b.dataset.i];if(have.has(t.uri))return;const a=t.album||{};const d0=plOrigDate(a.name||'',[]);const k=plK(t.name);
+box.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const t=L[+b.dataset.i];if(have.has(t.uri))return;const a=t.album||{};const d0=plOrigDate(a.name||'',[]);let k=plK(t.name);const same=plTracks(pid).find(x=>x.k===k&&x.u!==t.uri);if(same)k=k+'#'+t.uri.slice(-6);
 const o={k,t:plBase(t.name)||t.name,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,al:a.name||'',ty:'man',d:a.release_date||'',img:((a.images||[]).find(x=>x.width&&x.width<=320)||(a.images||[])[0]||{}).url||'',dn:t.disc_number||1,tn:t.track_number||0,man:1};
-p.man=(p.man||[]).filter(x=>x.k!==k);p.man.push(o);p.tr=(p.tr||[]).filter(x=>x.k!==k);p.tr.push(o);p.tr.sort((x,y)=>plPad(x.d).localeCompare(plPad(y.d))||plAlKey(x.al).localeCompare(plAlKey(y.al))||x.dn-y.dn||x.tn-y.tn);
+p.man=(p.man||[]).filter(x=>x.u!==t.uri&&x.k!==k);p.man.push(o);p.tr=(p.tr||[]).filter(x=>x.k!==k);p.tr.push(o);p.tr.sort((x,y)=>plPad(x.d).localeCompare(plPad(y.d))||plAlKey(x.al).localeCompare(plAlKey(y.al))||x.dn-y.dn||x.tn-y.tn);
 const hk=pid+'|'+k;if(S.plHide&&S.plHide[hk])S.plHide[hk]={...S.plHide[hk],h:0,u:Date.now()};p.u=Date.now();save();
 b.querySelector('span.small').textContent='aggiunto ✓';have.add(t.uri);added=true;toast(`«${o.t}» aggiunto alla playlist di ${p.a}`);plSync(pid,()=>{},true).catch(()=>{})});
 }catch(err){box.innerHTML=`<p class="muted small">${esc(err.message||String(err))}</p>`}},350)};
