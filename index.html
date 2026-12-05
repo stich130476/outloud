@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.85';
+const VER='1.86';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1201,7 +1201,7 @@ q.oninput=()=>{clearTimeout(to2);to2=setTimeout(()=>{const v=norm(q.value);if(!v
 let n=0;const ars={},pos=[];rows.forEach(r=>{const m=r.dataset.s.includes(v);r.style.display=m?'':'none';if(m){n++;pos.push(r.dataset.i);(r.dataset.ar||'').split(', ').forEach(a=>{if(norm(a).includes(v))ars[a]=(ars[a]||0)+1})}});
 const top=Object.entries(ars).sort((a,b)=>b[1]-a[1])[0];sh.classList.toggle('awsearching',!!v);res.innerHTML=say(n,top&&top[0],pos)},180)}}
 /* ---------- LE MIE PLAYLIST: tutti i brani in studio di un artista (album, EP, singoli), una volta sola, legati a Spotify nei due sensi ---------- */
-const PLBAD=/\b(live|dal vivo|unplugged|acoustic|acustic[ao]|remix|rmx|radio edit|edit|demo|instrumental|strumentale|karaoke|reprise|rehearsal|commentary|intervista|interview)\b/i;
+const PLBAD=/\b(live|dal vivo|unplugged|acoustic|acustic[ao]|remix|rmx|radio edit|edit|demo|instrumental|strumentale|karaoke|reprise|rehearsal|commentary|intervista|interview|alternate|alternative (version|take|mix)|early (version|take|mix)|rough( mix)?|bbc|sessions?|outtake|take \d|4-track|home recording|pre-?production|work(ing)? (version|tape)|mono|a cappella|acapella|stems?)\b/i;
 const PLALBAD=/\b(live|dal vivo|unplugged|remix(es)?|karaoke|instrumentals?|strumentali|commentary)\b/i;
 const plBase=n=>baseTitle(n).replace(/\s*[\(\[][^\)\]]*\b(19|20)\d\d\b[^\)\]]*[\)\]]/g,'').replace(/\s*[\(\[][^\)\]]*(versione|version|registrat|re-?record|nuova|new)[^\)\]]*[\)\]]/ig,'').trim();
 const plK=name=>norm(plBase(name));
@@ -1277,7 +1277,10 @@ K.plSp=K.plSp||{};K.plSp[pid]=[...ks].filter(k=>T[k]&&!plHid(pid,k));saveKeys();
 async function plCheck(pid,force=false){const p=(S.pls||{})[pid];if(!p||!p.sp||!K.spOk2||!K.spRef)return 0;K.plChk=K.plChk||{};if(!force&&Date.now()-(K.plChk[pid]||0)<5*60000)return 0;K.plChk[pid]=Date.now();saveKeys();
 try{const tok=await spToken();if(!tok)return 0;const cur=await spPlRead(p.sp,{Authorization:'Bearer '+tok});return cur?plDetect(pid,new Set(cur.map(x=>x.k))):0}catch(e){return 0}}
 /* ogni giorno: se l'artista ha pubblicato qualcosa di nuovo lo aggiunge, senza doppioni */
-async function plAuto(){for(const pid of Object.keys(S.pls||{})){const p=S.pls[pid];if(!p.sp)continue;await plCheck(pid);K.plDay=K.plDay||{};if(Date.now()-(K.plDay[pid]||0)<20*3600e3)continue;K.plDay[pid]=Date.now();saveKeys();
+async function plAuto(){for(const pid of Object.keys(S.pls||{})){const p=S.pls[pid];
+/* playlist preparata da Claude (pend): la crea qui, al primo avvio con Spotify collegato */
+if(p.pend&&!p.sp){if(!K.spRef||!K.spOk2)continue;try{await plBuild(pid);if(await plSync(pid,()=>{},true)){delete p.pend;p.u=Date.now();save();toast(`La playlist di ${p.a} è pronta, anche su Spotify`);if(location.hash.startsWith('#collezione'))render()}}catch(e){}continue}
+if(!p.sp)continue;await plCheck(pid);K.plDay=K.plDay||{};if(Date.now()-(K.plDay[pid]||0)<20*3600e3)continue;K.plDay[pid]=Date.now();saveKeys();
 try{const before=new Set((p.tr||[]).map(t=>t.k));await plBuild(pid);const fresh=(p.tr||[]).filter(t=>!before.has(t.k));await plSync(pid,()=>{},true);
 if(p.rep)toast(p.rep===1?`Playlist di ${p.a}: un brano sostituito con la versione rimasterizzata`:`Playlist di ${p.a}: ${p.rep} brani sostituiti con la versione rimasterizzata`);
 if(fresh.length)toast(fresh.length===1?`Nuovo brano di ${p.a} nella sua playlist: «${fresh[0].t}»`:`${fresh.length} nuovi brani di ${p.a} nella sua playlist`)}catch(e){}}}
