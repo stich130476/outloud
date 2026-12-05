@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.93';
+const VER='1.94';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1201,13 +1201,13 @@ q.oninput=()=>{clearTimeout(to2);to2=setTimeout(()=>{const v=norm(q.value);if(!v
 let n=0;const ars={},pos=[];rows.forEach(r=>{const m=r.dataset.s.includes(v);r.style.display=m?'':'none';if(m){n++;pos.push(r.dataset.i);(r.dataset.ar||'').split(', ').forEach(a=>{if(norm(a).includes(v))ars[a]=(ars[a]||0)+1})}});
 const top=Object.entries(ars).sort((a,b)=>b[1]-a[1])[0];sh.classList.toggle('awsearching',!!v);res.innerHTML=say(n,top&&top[0],pos)},180)}}
 /* ---------- LE MIE PLAYLIST: tutti i brani in studio di un artista (album, EP, singoli), una volta sola, legati a Spotify nei due sensi ---------- */
-const PLBAD=/\b(live|dal vivo|unplugged|acoustic|acustic[ao]|remix(es)?|rmx|rework|radio edit|edit|demo|instrumental|strumentale|karaoke|reprise|rehearsal|commentary|intervista|interview|alternate|alternative (version|take|mix|vocal)|early (version|take|mix)|rough|bbc|sessions?|outtakes?|outake|take \d+|4-track|home recording|pre-?production|work(ing)? (version|tape)|mono|a cappella|acapella|stems?|reimagined|vocal|snippet|reversed|transfer|b-side|guitar solo|middle 8|production master|harshdub|\d+ ips|billy solo|for piano and voice|mix)\b/i;
+const PLBAD=/\b(live|dal vivo|unplugged|acoustic|acustic[ao]|remix(es)?|rmx|rework|radio edit|edit|demo|instrumental|strumentale|karaoke|reprise|rehearsal|commentary|intervista|interview|alternate|alternative (version|take|mix|vocal)|early (version|take|mix)|rough|bbc|sessions?|outtakes?|outake|take \d+|4-track|home recording|pre-?production|work(ing)? (version|tape)|mono|a cappella|acapella|stems?|reimagined|vocal|snippet|reversed|transfer|b-side|guitar solo|middle 8|production master|harshdub|\d+ ips|billy solo|for piano and voice|mix|re-?recorded|new recording|\d{1,2}\/\d{1,2}\/\d{2,4})\b/i;
 const PLALBAD=/\b(live|dal vivo|unplugged|remix(es)?|rmx|reworks?|mix(es)?|dj-kicks|karaoke|instrumentals?|strumentali|commentary|bbc|peel sessions?|mtv|tribute|tributo|covered|lullaby renditions|piano tribute)\b/i;
-const PLSOFT=/outtakes?|outake|b-sides?/i;
+const PLSOFT=/outtakes?|outake|b-?\s?sides?|previously unreleased|unreleased|ruby trax|comp(ilation)?$/i;
 const plTail=n=>((n.match(/(?:\s[-–]\s|\(|\[)([^()\[\]]*)[)\]]?\s*$/)||[])[1]||'');
 const plBase=n=>baseTitle(n).replace(/\s[-–]\s(.*)$/,(m,t)=>PLRM.test(t)||/\b(version|versione|stereo|single|from|feat|ft\.|bonus|remaster|\d{4})\b/i.test(t)||PLSOFT.test(t)?'':m).replace(/\s*[\(\[][^\)\]]*\b(19|20)\d\d\b[^\)\]]*[\)\]]/g,'').replace(/\s*[\(\[][^\)\]]*(versione|version|registrat|re-?record|nuova|new)[^\)\]]*[\)\]]/ig,'').trim();
 const plK=name=>norm(plBase(name));
-function plAltKeep(t,a,alts){const n=t.name;if(/\b(live|dal vivo|unplugged|karaoke|commentary|interview|intervista)\b/i.test(n))return;
+function plAltKeep(t,a,alts){const n=t.name;if(/\b(live|dal vivo|unplugged|karaoke|commentary|interview|intervista)\b/i.test(n)||/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(n))return;
 const base=n.split(/\s[-–]\s/)[0].replace(/\s*[\(\[][^\)\]]*(mix|remix|rmx|version|take|demo|rough|session|instrumental|edit|outtake|rehearsal)[^\)\]]*[\)\]]/ig,'').trim();const k=norm(baseTitle(base)||base);if(!k)return;
 const tl=n.slice(base.length);const rank=/outtake|b-side/i.test(tl)?1:/remix|rmx|rework/i.test(tl)?5:/instrumental/i.test(tl)?4:/rehearsal|demo/i.test(tl)?3:2;
 const o={k,t:n,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,al:a.n,ty:a.ty,d:a.d,img:a.img,dn:t.disc_number||1,tn:t.track_number||0,alt:1,rk:rank};
@@ -1343,7 +1343,7 @@ const sh=sheet(`<div data-pl="${pid}"><div style="color:var(--gold);font-weight:
 ${Hd.length?`<details class="wrhid"><summary>Tolti dalla playlist · ${Hd.length}</summary><p class="small muted" style="margin:6px 0 4px">Non compaiono né qui né su Spotify. Puoi rimetterli quando vuoi.</p>${Hd.map(([k,o])=>`<div class="trk" data-k="${esc(k.slice(pid.length+1))}"><span class="tt">${esc(o.t)}</span><button class="btn sm ghost" onclick="plRestore(this,'${pid}')">Rimetti</button></div>`).join('')}</details>`:''}
 <button class="small muted" style="display:block;margin:26px auto 4px;text-decoration:underline" id="pldel">Togli dalle mie playlist</button></div>`);
 fillCovers(sh);wrSwipe(sh,plHideTrack);wrSearch(sh,(n,top,pos)=>n?`<b style="color:var(--gold)">${n} ${n===1?'brano':'brani'}</b> · ${pos.length===1?'posizione':'posizioni'} ${pos.slice(0,12).join(', ')}${pos.length>12?'…':''}`:'<span class="muted">Nessun brano trovato</span>');
-$('#plsync',sh).onclick=async()=>{const st=$('#plst2',sh);try{await plBuild(pid,t=>st.textContent=t);await plSync(pid,t=>st.textContent=t);setTimeout(()=>{if(sh.isConnected){sh.remove();vPlaylist(pid)}},1200)}catch(e){st.textContent=e.message||String(e)}};
+$('#plsync',sh).onclick=async()=>{const st=$('#plst2',sh);try{await plBuild(pid,t=>st.textContent=t);await plSync(pid,t=>st.textContent=t);if(location.hash.startsWith('#collezione'))render();setTimeout(()=>{if(sh.isConnected){sh.remove();vPlaylist(pid)}},1200)}catch(e){st.textContent=e.message||String(e)}};
 const db=$('#pldel',sh);db.onclick=()=>{if(db.dataset.ok){delete S.pls[pid];tomb('p:'+pid);save();sh.remove();toast('Playlist tolta dall\'app (su Spotify resta)');render();return}db.dataset.ok=1;db.textContent='Tocca ancora per confermare'};
 plCheck(pid).then(n=>{if(n&&sh.isConnected){sh.remove();vPlaylist(pid)}})};
 window.plHideTrack=function(b){const row=b.closest('.trk');const pid=row.closest('[data-pl]')?.dataset.pl;if(!pid)return;const k=row.dataset.k;const t={t:row.dataset.t,a:row.dataset.a};const key=pid+'|'+k;S.plHide=S.plHide||{};S.plHide[key]={t:t.t,a:t.a,h:1,u:Date.now()};save();
