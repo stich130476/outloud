@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.96';
+const VER='1.97';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -555,6 +555,9 @@ return {...best,d:best.d||d,artist:best.artists.join(' & '),dup:g.length,vl}}).s
 async function onThisDay(){const md=today().slice(5),y=+today().slice(0,4),out=[];
 for(const id of Object.keys(S.artists)){const c=await idb.get('disc:'+id);if(!c)continue;for(const r of c.v){const ty=typeOf(r);if((ty==='Album'||ty==='EP')&&r.d.length===10&&r.d.slice(5)===md&&+r.d.slice(0,4)<y)out.push({...r,artist:S.artists[id].name,aid:id,yrs:y-+r.d.slice(0,4)})}}
 return out.sort((a,b)=>b.yrs-a.yrs)}
+/* avvisi delle playlist: messaggio lungo (9 s, si chiude toccandolo) e notifica di sistema, così resta nel Centro notifiche */
+function plMsg(m){const t=document.createElement('div');t.className='toast long plmsg';t.innerHTML=`<b style="display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;margin-bottom:3px">Le mie playlist</b>${esc(m)}`;document.body.appendChild(t);const go=()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)};t.onclick=go;setTimeout(go,9000);
+try{if('Notification'in window&&Notification.permission==='granted')navigator.serviceWorker?.getRegistration().then(reg=>{if(reg)reg.showNotification('OutLoud! · Le mie playlist',{body:m,icon:'icon-192.png',badge:'icon-192.png',tag:'pl-'+Date.now(),data:{url:'./#collezione'}})})}catch(e){}}
 async function notify(title,body){try{if(K.pushOn)return;if(!('Notification'in window)||Notification.permission!=='granted')return;const reg=await navigator.serviceWorker?.getRegistration();if(reg)reg.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png'});else new Notification(title,{body})}catch(e){}}
 
 /* ---------- concerti (Ticketmaster) ---------- */
@@ -681,7 +684,7 @@ function wrDetect(id,ks){const prev=K.wrPl&&K.wrPl.id===id?K.wrPl.k:null;const A
 let gone=[];if(prev&&ks.size)gone=prev.filter(k=>A[k]&&!ks.has(k)&&!wrHidden(k));
 const cap=Math.max(15,Math.round((prev||[]).length*.1));let n=0;
 if(gone.length&&gone.length<=cap){S.wrHide=S.wrHide||{};gone.forEach(k=>{S.wrHide[k]={t:A[k].t,a:A[k].a,h:1,sp:1,u:Date.now()};n++});save();
-toast(n===1?`«${A[gone[0]].t}» tolto anche dai Wrapped`:`${n} brani tolti anche dai Wrapped`)}
+plMsg(n===1?`«${A[gone[0]].t}» tolto anche dai Wrapped`:`${n} brani tolti anche dai Wrapped`)}
 K.wrPl={id,k:[...ks].filter(k=>A[k]&&!wrHidden(k))};saveKeys();return n}
 async function wrSpotifyCheck(force=false){if(!S.settings.allPl||!K.spOk2||!K.spRef||spBlocked())return 0;if(!force&&Date.now()-(K.wrChk||0)<5*60000)return 0;K.wrChk=Date.now();saveKeys();
 try{const tok=await spToken();if(!tok)return 0;const H={Authorization:'Bearer '+tok};const id=S.settings.allPl;const ks=new Set();let ok=false;
@@ -1308,18 +1311,18 @@ K.plSp=K.plSp||{};K.plSp[pid]=[...new Set([...Object.keys(seen).filter(k=>wk.has
 say(`Playlist allineata: ${want.length} brani${add.length?` · aggiunti ${add.length}`:''}${del.length?` · tolti ${del.length}`:''}`);return true}
 function plDetect(pid,ks){const p=S.pls[pid];const prev=(K.plSp||{})[pid];let n=0;const T={};(p.tr||[]).forEach(t=>T[t.k]=t);
 if(prev&&ks.size){const gone=prev.filter(k=>T[k]&&!ks.has(k)&&!plHid(pid,k));const cap=Math.max(15,Math.round(prev.length*.1));
-if(gone.length&&gone.length<=cap){S.plHide=S.plHide||{};gone.forEach(k=>{S.plHide[pid+'|'+k]={t:T[k].t,a:T[k].a,h:1,sp:1,u:Date.now()};n++});save();toast(n===1?`«${T[gone[0]].t}» tolto anche dalla playlist di ${p.a}`:`${n} brani tolti anche dalla playlist di ${p.a}`)}}
+if(gone.length&&gone.length<=cap){S.plHide=S.plHide||{};gone.forEach(k=>{S.plHide[pid+'|'+k]={t:T[k].t,a:T[k].a,h:1,sp:1,u:Date.now()};n++});save();plMsg(n===1?`«${T[gone[0]].t}» tolto anche dalla playlist di ${p.a}`:`${n} brani tolti anche dalla playlist di ${p.a}`)}}
 K.plSp=K.plSp||{};K.plSp[pid]=[...ks].filter(k=>T[k]&&!plHid(pid,k));saveKeys();return n}
 async function plCheck(pid,force=false){const p=(S.pls||{})[pid];if(!p||!p.sp||!K.spOk2||!K.spRef||spBlocked())return 0;K.plChk=K.plChk||{};if(!force&&Date.now()-(K.plChk[pid]||0)<5*60000)return 0;K.plChk[pid]=Date.now();saveKeys();
 try{const tok=await spToken();if(!tok)return 0;const cur=await spPlRead(p.sp,{Authorization:'Bearer '+tok},pid);return cur?plDetect(pid,new Set(cur.map(x=>x.k))):0}catch(e){return 0}}
 /* ogni giorno: se l'artista ha pubblicato qualcosa di nuovo lo aggiunge, senza doppioni */
 async function plAuto(){if(spBlocked())return;for(const pid of Object.keys(S.pls||{})){const p=S.pls[pid];
 /* playlist preparata da Claude (pend): la crea qui, al primo avvio con Spotify collegato */
-if(p.pend&&!p.sp){if(!K.spRef||!K.spOk2)continue;try{toast(`Preparo la playlist di ${p.a}…`);await plBuild(pid);if(await plSync(pid,()=>{},true)){delete p.pend;p.u=Date.now();save();toast(`La playlist di ${p.a} è pronta, anche su Spotify`);if(location.hash.startsWith('#collezione'))render()}}catch(e){}continue}
+if(p.pend&&!p.sp){if(!K.spRef||!K.spOk2)continue;try{toast(`Preparo la playlist di ${p.a}…`);await plBuild(pid);if(await plSync(pid,()=>{},true)){delete p.pend;p.u=Date.now();save();plMsg(`La playlist di ${p.a} è pronta, anche su Spotify`);if(location.hash.startsWith('#collezione'))render()}}catch(e){}continue}
 if(!p.sp)continue;await plCheck(pid);K.plDay=K.plDay||{};if(Date.now()-(K.plDay[pid]||0)<20*3600e3)continue;K.plDay[pid]=Date.now();saveKeys();
 try{const before=new Set((p.tr||[]).map(t=>t.k));await plBuild(pid);const fresh=(p.tr||[]).filter(t=>!before.has(t.k));await plSync(pid,()=>{},true);
-if(p.rep)toast(p.rep===1?`Playlist di ${p.a}: un brano sostituito con la versione rimasterizzata`:`Playlist di ${p.a}: ${p.rep} brani sostituiti con la versione rimasterizzata`);
-if(fresh.length)toast(fresh.length===1?`Nuovo brano di ${p.a} nella sua playlist: «${fresh[0].t}»`:`${fresh.length} nuovi brani di ${p.a} nella sua playlist`)}catch(e){}}}
+if(p.rep)plMsg(p.rep===1?`Playlist di ${p.a}: un brano sostituito con la versione rimasterizzata`:`Playlist di ${p.a}: ${p.rep} brani sostituiti con la versione rimasterizzata`);
+if(fresh.length)plMsg(fresh.length===1?`Nuovo brano di ${p.a} nella sua playlist: «${fresh[0].t}»`:`${fresh.length} nuovi brani di ${p.a} nella sua playlist`)}catch(e){}}}
 window.plNew=function(){const A=Object.entries(S.artists).sort((a,b)=>(b[1].prio?1:0)-(a[1].prio?1:0)||sortName(a[1].name).localeCompare(sortName(b[1].name)));
 const s=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Nuova playlist</div><h1 style="font-size:30px;margin:4px 0 6px">Di quale artista?</h1><p class="small muted" style="line-height:1.5;margin:0 0 12px">Tutti i suoi brani in studio, da album, EP e singoli, ognuno una volta sola, in ordine di uscita.</p>
 <div class="sbox" style="margin-bottom:10px">${I.search}<input id="plq" type="search" placeholder="Cerca tra i tuoi artisti…" autocomplete="off"></div>
