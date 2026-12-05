@@ -293,7 +293,7 @@ body.day .wrow img{filter:saturate(.9) brightness(1)}
 .pcol .hscroll{margin:-4px -4px 0;padding:4px 4px 6px;scroll-padding-inline:4px}
 @media(max-width:699px){.pcol.wide{grid-column:1/-1}}.pcol .news{width:132px}.pcol .dec{white-space:nowrap}
 .pcol{min-width:0}
-@media(min-width:700px){.pgrid{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.pcol .news{width:138px}}
+@media(min-width:700px){.pgrid{display:flex;flex-wrap:wrap;gap:0 30px;align-items:flex-start}.pcol{flex:0 1 auto;max-width:100%}.pcol .news{width:138px}.pcol .hscroll{flex-wrap:nowrap}}
 /* ---------- iPad e schermi larghi ---------- */
 /* togliere brani dai Wrapped */
 .wrlist{overflow:hidden}
@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.84';
+const VER='1.85';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
