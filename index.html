@@ -293,6 +293,8 @@ body.day .wrow img{filter:saturate(.9) brightness(1)}
 .pcol .hscroll{margin:-4px -4px 0;padding:4px 4px 6px;scroll-padding-inline:4px}
 @media(max-width:699px){.pcol.wide{grid-column:1/-1}}.pcol .news{width:132px}.pcol .dec{white-space:nowrap}
 .pcol{min-width:0}
+/* telefono: fino a 3 copertine stanno tutte intere nella larghezza dello schermo */
+@media(max-width:699px){.pcol .hscroll{gap:12px}.pcol .news{width:calc((100vw - 38px - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))/3)}}
 @media(min-width:700px){.pgrid{display:flex;flex-wrap:wrap;gap:0 30px;align-items:flex-start}.pcol{flex:0 1 auto;max-width:100%}.pcol .news{width:138px}.pcol .hscroll{flex-wrap:nowrap}}
 /* ---------- iPad e schermi larghi ---------- */
 /* togliere brani dai Wrapped */
@@ -395,7 +397,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.97';
+const VER='1.98';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
