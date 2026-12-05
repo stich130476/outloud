@@ -395,7 +395,7 @@ html{scrollbar-color:rgba(214,179,106,.3) transparent}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='1.95';
+const VER='1.96';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1355,7 +1355,7 @@ wrUndo(t,()=>{S.plHide[key]={t:t.t,a:t.a,h:0,u:Date.now()};save();row.style.disp
 /* aggiungere a mano una rarità che Spotify non elenca tra i dischi dell'artista */
 window.plAddSheet=function(pid){const p=S.pls[pid];const s=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Aggiungi un brano</div><h1 style="font-size:28px;margin:4px 0 6px">${esc(p.a)}</h1>
 <p class="small muted" style="line-height:1.5;margin:0 0 12px">Per i brani rari che non stanno nei dischi dell'artista su Spotify: lati B, raccolte, colonne sonore. Scrivi il titolo e scegli la versione giusta.</p>
-<div class="sbox" style="margin-bottom:10px">${I.search}<input id="paq" type="search" placeholder="Titolo del brano…" autocomplete="off"></div><div id="par"></div>`);
+<div class="sbox" style="margin-bottom:10px">${I.search}<input id="paq" type="search" name="canzone-cerca" placeholder="Nome della canzone…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div><div id="par"></div>`);
 let to,added=false;$('#paq',s).focus();$('#paq',s).oninput=e=>{clearTimeout(to);const v=e.target.value.trim();to=setTimeout(async()=>{const box=$('#par',s);if(v.length<2){box.innerHTML='';return}box.innerHTML=loading;
 try{const tok=await spToken();if(!tok)throw new Error('Collega Spotify nelle Impostazioni');const H={Authorization:'Bearer '+tok};const L=[];
 for(const q of[`track:"${v}" artist:"${p.a}"`,`${v} ${p.a}`]){const r=await fetch(`https://api.spotify.com/v1/search?type=track&market=IT&limit=10&q=${enc(q)}`,{headers:H});if(r.ok)(((await r.json()).tracks||{}).items||[]).forEach(t=>{if(t&&!L.some(x=>x.uri===t.uri)&&(t.artists||[]).some(x=>x.id===p.sid))L.push(t)});if(L.length>=6)break}
