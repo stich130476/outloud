@@ -427,7 +427,10 @@ nav.bn a.nsearch.on{border-color:var(--gold);color:var(--tx)}}
 .ph::after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0 3px,rgba(255,255,255,.045) 3px 4px);-webkit-mask:radial-gradient(circle,transparent 0 14%,#000 15% 70%,transparent 71%);mask:radial-gradient(circle,transparent 0 14%,#000 15% 70%,transparent 71%)}
 .sec h2{position:relative}
 /* colore dalla copertina */
-.tintbg{position:absolute;left:0;right:0;top:0;height:560px;pointer-events:none;z-index:-1;opacity:0;transition:opacity .8s ease;background:radial-gradient(120% 80% at 30% 0%,rgb(var(--tint,214,179,106) / .38),transparent 70%)}
+.tintbg{position:absolute;left:-18px;right:-18px;top:calc(-14px - env(safe-area-inset-top));height:min(1150px,150vw);pointer-events:none;z-index:-1;opacity:0;transition:opacity .9s ease;overflow:hidden;-webkit-mask:linear-gradient(180deg,#000 0,#000 55%,transparent 100%);mask:linear-gradient(180deg,#000 0,#000 55%,transparent 100%)}
+.tintbg i{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(60px) saturate(1.6) brightness(.75);opacity:.75;transform:scale(1.1)}
+.tintbg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgb(var(--tint,214 179 106) / .35),rgb(var(--tint,214 179 106) / .18) 45%,transparent 85%),linear-gradient(180deg,rgba(10,10,13,.15),rgba(10,10,13,.55))}
+@media(min-width:700px){html,body{overflow-x:clip}.tintbg{left:calc(50% - 100vw);right:auto;width:200vw;height:700px}}
 .tintbg.on{opacity:1}
 #app{position:relative;z-index:0}
 .shb{display:inline-flex;align-items:center;gap:6px}.shb svg{width:15px;height:15px}
@@ -448,7 +451,7 @@ a.news{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.21';
+const VER='2.22';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -664,6 +667,9 @@ return{lang,title,img:img?`https://commons.wikimedia.org/wiki/Special:FilePath/$
 
 function dzArtistId(name){return cached('dzid:'+name,30*DAY,async()=>{const d=await dz('search/artist?limit=6&q='+enc(name));const L=(d&&d.data)||[];const m=L.find(a=>norm(a.name)===norm(name))||L[0];return m?m.id:0}).catch(()=>0)}
 function similarArtists(name){return cached('dzsim:'+name,14*DAY,async()=>{const id=await dzArtistId(name);if(!id)return[];const d=await dz(`artist/${id}/related?limit=15`);return((d&&d.data)||[]).map(a=>({name:a.name,img:dzImg(a.picture_medium)}))}).catch(()=>[])}
+window.openAlbum=async function(name,album){toast('Apro '+album+'…');try{const clean=t=>norm(String(t).replace(/\s*[\(\[].*$/,'').replace(/\s+-\s+.*$/,''));
+const j=await mb(`release-group?query=${enc('releasegroup:"'+album.replace(/\s*[\(\[].*$/,'').replace(/"/g,'')+'" AND artist:"'+name.replace(/"/g,'')+'"')}&limit=10`);const L=(j['release-groups']||[]).filter(x=>norm((x['artist-credit']||[]).map(c=>c.name).join(' ')).includes(norm(name))||!name);
+const r=L.find(x=>norm(x.title)===norm(album))||L.find(x=>clean(x.title)===clean(album))||L[0];if(r)go('album/'+r.id);else openArtist(name)}catch(e){toast('Riprova tra un attimo')}};
 window.openArtist=async function(name){toast('Apro '+name+'…');try{const j=await mb(`artist?query=${enc('artist:"'+name+'"')}&limit=5`);const a=(j.artists||[]).find(x=>norm(x.name)===norm(name))||(j.artists||[])[0];if(a)go('artista/'+a.id);else toast('Artista non trovato')}catch(e){toast('Riprova tra un attimo')}};
 function dayHash(str){let h=0;for(const c of str)h=(h*131+c.charCodeAt(0))>>>0;return h}
 function weekKey(){const d=new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dn=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dn+3);const y=t.getUTCFullYear();return y+'-'+Math.ceil(((t-Date.UTC(y,0,1))/DAY+1)/7)}
@@ -785,7 +791,7 @@ const views={home:vHome,cerca:vSearch,artisti:vArtists,artista:vArtist,album:vAl
 /* ---------- TUTTE LE NOVITÀ: finestra a tre colonne, divisa per mese ---------- */
 window.vAllNews=function(){const L=(window._nAll||[]).slice().sort((a,b)=>b.d.localeCompare(a.d));const card=window._nCard;if(!card)return;const by={};L.forEach(x=>{const m=x.d.slice(0,7);(by[m]=by[m]||[]).push(x)});
 const mn=m=>{const s=new Date(m+'-15').toLocaleDateString('it-IT',{month:'long',year:'numeric'});return s.charAt(0).toUpperCase()+s.slice(1)};const pr=L.filter(x=>isPrio(x.aid)).length;
-const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">I tuoi artisti</div><h1 style="font-size:34px;margin:4px 0 6px">Tutte le novità</h1>
+const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">I miei artisti</div><h1 style="font-size:34px;margin:4px 0 6px">Tutte le novità</h1>
 <p class="small muted" style="margin:0 0 6px;line-height:1.5"><b style="color:var(--tx)">${L.length} uscite</b> degli ultimi mesi, dalla più recente${pr?` · ${pr} dei tuoi prioritari <span style="color:var(--gold)">★</span>`:''}.</p>
 ${Object.entries(by).map(([m,X])=>`<div class="plal"><span>${mn(m)}</span><span>${X.length} ${X.length===1?'uscita':'uscite'}</span></div><div class="ngrid">${X.map(card).join('')}</div>`).join('')}`);
 fillCovers(sh);sh.querySelectorAll('a.news').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>sh.remove(),50)))};
@@ -825,8 +831,8 @@ if(otd.length)html+=`<div class="dec" style="margin:18px 0 6px">Accadde oggi</di
 html+=`<div id="disco3"></div>`;
 /* artisti */
 const pr=Object.values(S.artists).filter(a=>a.prio);
-if(pr.length)html+=`<div class="sec"><h2>★ Le tue priorità</h2><a class="more" href="#artisti">Modifica</a></div><div class="avgrid">${pr.map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name,'pic prio')}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
-html+=`<div class="sec"><h2>I tuoi artisti</h2><a class="more" href="#artisti">Tutti</a></div><div class="avgrid lim">${Object.values(S.artists).filter(a=>!a.prio).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)).slice(0,20).map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name)}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
+if(pr.length)html+=`<div class="sec"><h2>★ Le mie priorità</h2><a class="more" href="#artisti">Modifica</a></div><div class="avgrid">${pr.map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name,'pic prio')}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
+html+=`<div class="sec"><h2>I miei artisti</h2><a class="more" href="#artisti">Tutti</a></div><div class="avgrid lim">${Object.values(S.artists).filter(a=>!a.prio).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)).slice(0,20).map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name)}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
 /* novità del mese, in griglia; «Tutte» apre l'elenco completo */
 const d30=new Date(Date.now()-30*DAY).toISOString().slice(0,10);const shown=new Set(unseen.slice(0,12).map(x=>x.id));const p30=past.filter(x=>x.d>=d30&&!shown.has(x.id));window._nAll=past.slice();window._nCard=card;
 html+=`<div class="sec"><h2>Novità del mese</h2>${past.length?`<button class="more" onclick="vAllNews()">Tutte · ${past.length}</button>`:''}</div>`;
@@ -839,7 +845,7 @@ const cs=allc.filter(c=>c.cc==='IT'&&c.date>=today()).slice(0,4);const e=$('#hc'
 /* ---------- FASE 2: condivisione, colore copertina, azioni rapide ---------- */
 window.shareIt=async(title,url)=>{const t=title+' 🎵';try{if(navigator.share){await navigator.share({title:t,text:title,url});return}}catch(e){if(e&&e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(title+' – '+url);toast('Link copiato')}catch(e){toast('Condivisione non disponibile')}};
-function coverTint(img){const el=$('#tint');if(!img||!el)return;const go=()=>{try{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.drawImage(i,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let r=0,g=0,b=0,n=0;
+function coverTint(img){const el=$('#tint');if(!img||!el)return;const go=()=>{el.innerHTML=`<i style="background-image:url('${(img.currentSrc||img.src).replace(/'/g,'%27')}')"></i>`;el.classList.add('on');try{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=12;const x=c.getContext('2d');x.drawImage(i,0,0,12,12);const d=x.getImageData(0,0,12,12).data;let r=0,g=0,b=0,n=0;
 for(let k=0;k<d.length;k+=4){const mx=Math.max(d[k],d[k+1],d[k+2]),mn=Math.min(d[k],d[k+1],d[k+2]);const w=1+(mx-mn)/40;if(mx<25)continue;r+=d[k]*w;g+=d[k+1]*w;b+=d[k+2]*w;n+=w}
 if(!n)return;r/=n;g/=n;b/=n;const m=Math.max(r,g,b);if(m<120){const f=120/Math.max(m,1);r*=f;g*=f;b*=f}el.style.setProperty('--tint',`${Math.round(r)} ${Math.round(g)} ${Math.round(b)}`);el.classList.add('on')}catch(e){}};i.src=img.currentSrc||img.src}catch(e){}};
 if(img.complete&&img.naturalWidth)go();else img.addEventListener('load',go,{once:true})}
@@ -870,7 +876,7 @@ window.markAll=()=>{for(const k in S.seen)if(S.seen[k]==='new')S.seen[k]='old';s
 /* ---------- ARTISTI ---------- */
 let artMode='all';
 function vArtists(app){const ALL=Object.values(S.artists).sort((a,b)=>sortName(a.name).localeCompare(sortName(b.name)));const np=ALL.filter(a=>a.prio).length;const L=artMode==='prio'?ALL.filter(a=>a.prio):ALL;
-app.innerHTML=`<div class="top"><div><h1 style="font-size:30px">I tuoi artisti</h1><div class="sub">${ALL.length} artisti · ${np} prioritari</div></div><div class="row"><button class="iconbtn" onclick="spLogin()" title="Importa da Spotify">${I.plus}</button></div></div>
+app.innerHTML=`<div class="top"><div><h1 style="font-size:30px">I miei artisti</h1><div class="sub">${ALL.length} artisti · ${np} prioritari</div></div><div class="row"><button class="iconbtn" onclick="spLogin()" title="Importa da Spotify">${I.plus}</button></div></div>
 <div class="tabs">${[['all','Tutti'],['prio','★ Priorità '+np],['edit','Scegli priorità']].map(([k,l])=>`<button class="tab ${artMode===k?'on':''}" onclick="artMode='${k}';render()">${l}</button>`).join('')}</div>
 ${artMode==='edit'?`<p class="small muted" style="margin:10px 0 0;line-height:1.5">Spunta i gruppi di cui vuoi sapere tutto per primo: compaiono in cima alla Home, con notifiche dedicate per ogni nuova uscita.</p>`:''}
 ${L.length?(()=>{const G={};L.forEach(a=>(G[letterOf(a.name)]=G[letterOf(a.name)]||[]).push(a));return Object.keys(G).sort((a,b)=>a==='#'?-1:b==='#'?1:a.localeCompare(b)).map(l=>`<div class="dec" data-az="${l}" style="margin-right:22px">${l}</div><div class="grid" style="padding-right:22px;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:16px 12px">${G[l].map(a=>artMode==='edit'?`<button class="av" style="width:100%;min-width:0;display:block;position:relative" onclick="togglePrio('${a.mbid}');this.querySelector('.chk').classList.toggle('on');this.querySelector('.chk').innerHTML=S.artists['${a.mbid}'].prio?I.check:''">${avatar(a.name)}<div class="chk ${a.prio?'on':''}" style="position:absolute;top:2px;right:2px">${a.prio?I.check:''}</div><div class="n">${esc(a.name)}</div></button>`:`<a class="av" style="width:auto" href="#artista/${a.mbid}">${avatar(a.name,a.prio?'pic prio':'pic')}<div class="n">${a.prio?'<span class="prioStar">★</span> ':''}${esc(a.name)}</div></a>`).join('')}</div>`).join('')})():`<div class="card empty"><h3>Ancora nessun artista</h3><p>Importali da Spotify o cercali uno per uno.</p><div class="row" style="justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn" onclick="spLogin()">Importa da Spotify</button><a class="btn ghost" href="#cerca">Cerca</a></div></div>`}`;
@@ -941,8 +947,8 @@ out.push({name:c.name,img:c.img,via:c.via,album:alb[0],cover:t0.cover,track:t0.t
 if(out.length){try{localStorage.setItem(key,JSON.stringify(out));localStorage.setItem('ol-disc-shown',JSON.stringify([...shown,...out.map(o=>o.name)].slice(-60)));for(let k=0;k<localStorage.length;k++){const kk=localStorage.key(k);if(kk&&kk.startsWith('ol-disc-2')&&kk!==key)localStorage.removeItem(kk)}}catch(e){}}
 return out}
 function discoHTML(L){return `<div class="sec"><h2>Da scoprire oggi</h2><span class="small muted">per i tuoi gusti</span></div><div class="dgrid">${L.map(d=>`<div class="dcard">
-<div class="cov">${d.cover?`<img src="${esc(d.cover)}" alt="">`:phHTML(d.album)}<button class="play dp" data-u="${esc(d.prev||'')}" data-a="${esc(d.name)}" data-t="${esc(d.track)}" onclick="playPrev(this)">${I.play}</button><span class="ds">${spBtn(d.name,d.album)}</span></div>
-<div class="dt">${esc(d.album)}</div><button class="da" onclick='openArtist(${esc(JSON.stringify(d.name))})'>${esc(d.name)}</button><div class="dv">come ${esc(d.via[0]||'')}</div></div>`).join('')}</div>`}
+<div class="cov" style="cursor:pointer" onclick='if(!event.target.closest("button,a"))openAlbum(${esc(JSON.stringify(d.name))},${esc(JSON.stringify(d.album))})'>${d.cover?`<img src="${esc(d.cover)}" alt="">`:phHTML(d.album)}<button class="play dp" data-u="${esc(d.prev||'')}" data-a="${esc(d.name)}" data-t="${esc(d.track)}" onclick="playPrev(this)">${I.play}</button><span class="ds">${spBtn(d.name,d.album)}</span></div>
+<button class="dt" style="text-align:left" onclick='openAlbum(${esc(JSON.stringify(d.name))},${esc(JSON.stringify(d.album))})'>${esc(d.album)}</button><button class="da" onclick='openArtist(${esc(JSON.stringify(d.name))})'>${esc(d.name)}</button><div class="dv">come ${esc(d.via[0]||'')}</div></div>`).join('')}</div>`}
 /* verifica incrociata delle uscite: MusicBrainz + Deezer + Apple Music, scartando live, ristampe e raccolte */
 const NOTSTUDIO=/\b(live|en vivo|dal vivo|in concert|unplugged|session|sessions|recordings|remaster(ed)?|deluxe|edition|anniversary|expanded|reissue|collection|best of|greatest|hits|anthology|essentials|b-sides|rarities|demos?|instrumentals?|karaoke|remix(es)?|mix|edit|version|acoustic|tribute|soundtrack|ost|commentary|bonus|box set)\b/i;
 function itAlbums(name){return cached('ital2:'+name,2*DAY,async()=>{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(name)}&entity=album&attribute=artistTerm&limit=100&country=it`);
