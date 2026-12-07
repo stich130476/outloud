@@ -437,6 +437,8 @@ a.news{-webkit-touch-callout:none}
 .qa{display:grid;gap:8px;margin-top:14px}.qa button,.qa a{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--card2);font-size:15px;text-align:left;color:var(--tx)}
 .qa svg{width:18px;height:18px;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){#app>*{animation:none!important}.tintbg{transition:none}}
+.pullb{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:60;transform:translate(-50%,-60px);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);color:var(--mu);font-size:13.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:color .15s}
+.pullb.ok{color:var(--gold);border-color:rgba(214,179,106,.6)}.pullb svg{width:16px;height:16px;transform:rotate(-90deg)}
 </style>
 </head>
 <body>
@@ -446,7 +448,7 @@ a.news{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.20';
+const VER='2.21';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -852,6 +854,16 @@ document.addEventListener('touchmove',e=>{if(tm&&(Math.abs(e.touches[0].clientX-
 document.addEventListener('touchend',()=>{clearTimeout(tm);tm=null},{passive:true});
 document.addEventListener('click',e=>{if(fired&&e.target.closest&&e.target.closest('a.news')){e.preventDefault();e.stopPropagation();fired=false}},true);
 document.addEventListener('contextmenu',e=>{const a=e.target.closest&&e.target.closest('a.news');if(!a)return;e.preventDefault();if(!fired)open(a)})})();
+
+
+/* ---------- 2.21: trascina in giù dall'alto per tornare alla pagina precedente ---------- */
+(function(){const st=[location.hash||'#home'];window.addEventListener('hashchange',()=>{const h=location.hash||'#home';if(st.length>1&&st[st.length-2]===h)st.pop();else st.push(h);if(st.length>50)st.shift()});
+window.goBackApp=()=>{if(st.length>1)history.back();else go('home')};
+let y0=null,dy=0,b=null;const TH=110;
+document.addEventListener('touchstart',e=>{y0=null;if(e.touches.length!==1||window.scrollY>2)return;const v=route().v;if(v==='home'||document.querySelector('.sheet')||e.target.closest('input,textarea,.azidx,.tix,.sheet,#intro'))return;y0=e.touches[0].clientY;dy=0},{passive:true});
+document.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(window.scrollY>2||dy<0){dy=0;if(b)b.style.opacity=0;return}
+if(!b){b=document.createElement('div');b.className='pullb';b.innerHTML=I.back+'<span></span>';document.body.appendChild(b)}const k=Math.min(dy/TH,1);b.style.opacity=k;b.style.transform=`translate(-50%,${-60+70*k}px)`;b.classList.toggle('ok',dy>=TH);b.querySelector('span').textContent=dy>=TH?'Lascia per tornare indietro':'Trascina per tornare indietro'},{passive:true});
+document.addEventListener('touchend',()=>{if(y0!==null&&dy>=TH){try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}goBackApp()}y0=null;dy=0;if(b){b.remove();b=null}},{passive:true});})();
 
 window.markAll=()=>{for(const k in S.seen)if(S.seen[k]==='new')S.seen[k]='old';save();render()};
 
