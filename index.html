@@ -461,6 +461,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 .qgrid{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
 .qmini{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card)}
 .qmini .qc{display:flex}.qmini .qc>*{width:42px;height:42px;border-radius:7px;overflow:hidden;margin-left:-12px;box-shadow:0 0 0 2px var(--card)}.qmini .qc>*:first-child{margin-left:0}.qmini .qc img{width:100%;height:100%;object-fit:cover}
+.plart{display:inline-block;color:inherit;text-decoration:none}.plart:hover h1{color:var(--gold)}
 </style>
 </head>
 <body>
@@ -470,7 +471,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.39';
+const VER='2.41';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1040,6 +1041,10 @@ function discoHTML(L){return `<div class="sec"><h2>Da scoprire oggi</h2><span cl
 const NOTSTUDIO=/\b(live|en vivo|dal vivo|in concert|unplugged|session|sessions|recordings|remaster(ed)?|deluxe|edition|anniversary|expanded|reissue|collection|best of|greatest|hits|anthology|essentials|b-sides|rarities|demos?|instrumentals?|karaoke|remix(es)?|mix|edit|version|acoustic|tribute|soundtrack|ost|commentary|bonus|box set)\b/i;
 function itAlbums(name){return cached('ital2:'+name,2*DAY,async()=>{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(name)}&entity=album&attribute=artistTerm&limit=100&country=it`);
 return((r&&r.results)||[]).filter(x=>norm(x.artistName)===norm(name)).map(x=>{const raw=x.collectionName||'';const k=/ - Single$/i.test(raw)?'single':/ - EP$/i.test(raw)?'ep':'album';return{t:raw.replace(/ - (Single|EP)$/i,''),d:(x.releaseDate||'').slice(0,10),k,tracks:x.trackCount||0,aid:x.artistId,url:x.collectionViewUrl||''}})}).catch(()=>[])}
+async function spFind(name,title){const tok=await spToken();if(!tok)throw 0;const q=`album:${title.replace(/["']/g,' ')} artist:${name.replace(/["']/g,' ')}`;
+const r=await fetch(`https://api.spotify.com/v1/search?type=album&limit=10&market=IT&q=${enc(q)}`,{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw 0;const j=await r.json();
+const m=(j.albums?.items||[]).find(x=>norm(baseTitle(x.name))===norm(baseTitle(title))&&(x.artists||[]).some(a=>norm(a.name)===norm(name)));if(!m)return null;
+const d=(m.release_date||'').length===4?m.release_date+'-01-01':(m.release_date||'').length===7?m.release_date+'-01':m.release_date||'';return{t:m.name,d,k:m.album_type==='single'?(m.total_tracks>3?'ep':'single'):'album',url:m.external_urls?.spotify||'',src:'sp'}}
 function spReleases(name){return cached('spal3:'+name,2*DAY,async()=>{const tok=await spToken();if(!tok)throw 0;const H={Authorization:'Bearer '+tok};
 let id=Object.values(S.artists).find(a=>norm(a.name)===norm(name))?.spotifyId;if(!id){const r=await fetch(`https://api.spotify.com/v1/search?type=artist&limit=5&q=${enc(name)}`,{headers:H});if(!r.ok)throw 0;const j=await r.json();id=(j.artists?.items||[]).find(a=>norm(a.name)===norm(name))?.id;if(!id)return[]}
 const out=[];let u=`https://api.spotify.com/v1/artists/${id}/albums?include_groups=album,single,compilation&market=IT&limit=50`;let n=0;
@@ -1067,6 +1072,9 @@ const out={alb:newer(pick(albP,0),mb.alb),sng:newer(pick(sngP,0),mb.sng),rac:new
 const S3=srcs(x=>['album','single','ep'].includes(x.k));const conf=new Set([...albP,...sngP].map(x=>norm(baseTitle(x.t))));const lastOff=[mb.alb,mb.sng,out.alb,out.sng].filter(Boolean).map(x=>x.d).sort().pop()||'0';
 const rum={};[...S3.dz,...S3.am,...S3.sp].filter(x=>ok(x)&&!known(x)&&x.d>lastOff&&!conf.has(norm(baseTitle(x.t)))).forEach(x=>{const k=norm(baseTitle(x.t));(rum[k]=rum[k]||{...x,srcs:new Set()}).srcs.add(x.src)});
 const r120=new Date(Date.now()-120*DAY).toISOString().slice(0,10);out.rum=Object.values(rum).filter(x=>x.srcs.size===1&&x.d>=r120).sort((a,b)=>b.d.localeCompare(a.d)).slice(0,2).map(x=>({...x,srcs:[...x.srcs]}));
+/* prima di chiamarlo «rumor» lo si cerca direttamente su Spotify: se c'è, è confermato; se Spotify non risponde, non si dice niente */
+const keep=[];for(const x of out.rum){let f;try{f=await spFind(name,x.t)}catch(e){continue}if(!f){keep.push(x);continue}
+const c={...x,...f,dz:x.dz};if(c.d>t){if(!out.fut||c.d<out.fut.d)out.fut=c}else if(c.k==='album'){if(!out.alb||c.d>out.alb.d)out.alb=c}else if(!out.sng||c.d>out.sng.d)out.sng=c}out.rum=keep;
 for(const x of out.rum){if(x.srcs[0]!=='dz'||!x.dz)continue;try{const al=await cached('dzal:'+x.dz,30*DAY,()=>dz('album/'+x.dz));const main=al&&al.artist;if(main&&x.dzA&&main.id!==x.dzA){x.collab=main.name;x.url='https://www.deezer.com/album/'+x.dz}}catch(e){}}
 const dzm=x=>x&&(D.find(y=>norm(baseTitle(y.t))===norm(baseTitle(x.t)))||{}).dz;['alb','sng','fut','rac','liv'].forEach(k=>{if(out[k]&&!out[k].dz)out[k].dz=dzm(out[k])});return out}
 function briefHTML(a,disc,members,by,ey,qid,mbid){const B=$('#brief');if(!B)return;const t=today();
@@ -1546,7 +1554,7 @@ window.vPlaylist=function(pid){const p=(S.pls||{})[pid];if(!p)return;const T=plT
 const row=(t,i)=>{const h=t.al!==lastAl?`<div class="plal"><span>${esc(t.al)}</span><span>${t.d.slice(0,4)}${t.ty==='single'?' · singolo/EP':t.ty==='compilation'?' · raccolta (inediti)':t.ty==='appears_on'?' · colonna sonora o raccolta':t.ty==='man'?(t.co?' · collaborazione':' · aggiunto a mano'):''}</span></div>`:'';lastAl=t.al;
 return h+`<div class="trk wrsw" data-k="${esc(t.k)}" data-s="${esc(norm(t.t)+' '+norm(t.al))}" data-ar="" data-i="${i+1}" data-t="${esc(t.t)}" data-a="${esc(t.a)}"><span class="no">${i+1}</span><div style="width:44px;height:44px;border-radius:7px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)"><div class="wtile ${t.img?'ok':''}" ${t.img?`style="background-image:url('${esc(t.img)}')"`:''}></div></div><span class="tt">${esc(t.t)}<br><span class="small muted">${esc(t.al)} · ${t.d.slice(0,4)}</span>${t.rm&&t.rm.slice(0,4)>t.d.slice(0,4)?`<br><span class="small" style="color:var(--gold);font-weight:600">✦ Rimasterizzato ${esc(t.rm.slice(0,4))}</span>`:''}${t.alt?`<br><span class="small" style="color:var(--gold);font-weight:600">✦ Versione alternativa: l'originale non è su Spotify</span>`:''}</span><a class="play" style="background:rgba(30,215,96,.15);color:#1ed760" target="_blank" href="https://open.spotify.com/track/${esc((t.u||'').split(':').pop())}" title="Apri su Spotify"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></a><button class="wrx" onclick="plHideTrack(this)" aria-label="Togli dalla playlist" title="Togli dalla playlist">${I.wrx}</button><button class="wrdel" onclick="plHideTrack(this)">${I.wrx}Elimina</button></div>`};
 const Hd=Object.entries(S.plHide||{}).filter(([k,o])=>k.startsWith(pid+'|')&&o.h===1);
-const sh=sheet(`<div data-pl="${pid}"><div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Playlist · tutti i brani in studio</div><h1 style="font-size:34px;margin:4px 0 6px">${esc(p.a)}</h1>
+const sh=sheet(`<div data-pl="${pid}"><div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Playlist · tutti i brani in studio</div>${(()=>{const ar=(p.mbid&&S.artists[p.mbid])||Object.values(S.artists).find(x=>norm(x.name)===norm(p.a));return ar?`<a class="plart" href="#artista/${ar.mbid}" onclick="this.closest('.sheet')?.remove()"><h1 style="font-size:34px;margin:4px 0 6px">${esc(p.a)} <span class="plchev" style="font-size:26px;color:var(--gold)">›</span></h1></a>`:`<h1 style="font-size:34px;margin:4px 0 6px">${esc(p.a)}</h1>`})()}
 <p class="small muted" style="line-height:1.5;margin:0 0 12px"><b style="color:var(--tx)">${T.length} brani</b>${ys.length?` · dal ${ys[0]} al ${ys[ys.length-1]}`:''} · album, EP e singoli, ognuno una volta sola. Quando esce qualcosa di nuovo si aggiunge da sola.</p>
 <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${p.sp?`<a class="btn" style="background:#1ed760;color:#0b2414" href="https://open.spotify.com/playlist/${p.sp}">Apri su Spotify</a>`:''}<button class="btn ghost" id="plsync">${p.sp?'Aggiorna':'Crea su Spotify'}</button><button class="btn ghost" onclick="plAddSheet('${pid}')">＋ Brano</button><button class="btn ghost awlens" id="awlens" aria-label="Cerca un brano">${I.search}</button></div>
 ${(p.cbPend||[]).length?`<div class="cbbox" style="margin-top:14px"><div class="small" style="color:var(--gold);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Collaborazioni nuove · da decidere</div>${p.cbPend.map(c=>cbRow(pid,p,c)).join('')}</div>`:''}<div id="plst2" class="small muted" style="margin-top:8px">${spBlocked()?esc(spWait()):''}</div>
