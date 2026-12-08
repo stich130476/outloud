@@ -442,6 +442,25 @@ a.news{-webkit-touch-callout:none}
 @media(prefers-reduced-motion:reduce){#app>*{animation:none!important}.tintbg{transition:none}}
 .pullb{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);z-index:60;transform:translate(-50%,-60px);display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);color:var(--mu);font-size:13.5px;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:color .15s}
 .pullb.ok{color:var(--gold);border-color:rgba(214,179,106,.6)}.pullb svg{width:16px;height:16px;transform:rotate(-90deg)}
+
+/* ---------- FASE 3 (2.30): Ci vado, Da ascoltare, anniversari ---------- */
+.gob{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card2);color:var(--mu);font-size:12px;font-weight:700;white-space:nowrap;flex:none}
+.gob.on{background:linear-gradient(120deg,#fff1c9,#e2bb6a);color:#1a130a;border-color:transparent}
+.tix .tbuy{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.li .gob{margin-right:8px}
+.tix.going{border-color:var(--gold)}
+.gcard{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:linear-gradient(135deg,rgba(214,179,106,.22),var(--card) 70%);border:1px solid rgba(214,179,106,.45);margin-top:10px}
+.gcd{flex:none;width:66px;text-align:center;line-height:1}.gcd b{display:block;font:600 30px var(--serif);color:var(--gold)}.gcd span{font-size:11px;color:var(--mu);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.gtx{flex:1;min-width:0}.gtx b{display:block;font-family:var(--serif);font-size:19px;line-height:1.15}.gtx span{display:block;font-size:13px;color:var(--mu);margin-top:3px}
+.gact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ggrid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+@media(max-width:699px){.ggrid{grid-template-columns:1fr}}
+.qrow{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.qrow .th{width:58px;height:58px;flex:none;border-radius:8px;overflow:hidden}.qrow .th img{width:100%;height:100%;object-fit:cover}
+.qrow .tx{flex:1;min-width:0}.qrow .tx b{display:block;font-family:var(--serif);font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qrow .tx span{font-size:12.5px;color:var(--mu)}
+.qgrid{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.qmini{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--card)}
+.qmini .qc{display:flex}.qmini .qc>*{width:42px;height:42px;border-radius:7px;overflow:hidden;margin-left:-12px;box-shadow:0 0 0 2px var(--card)}.qmini .qc>*:first-child{margin-left:0}.qmini .qc img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -451,7 +470,7 @@ a.news{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.22';
+const VER='2.30';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -651,7 +670,7 @@ nearL=L.map(c=>{const m=c.at.map(n=>A[norm(n)]).filter(Boolean);return m.length?
 updNavDot();return nearL}
 const WD3=['dom','lun','mar','mer','gio','ven','sab'];
 function ticketCard(c){const d=new Date(c.date+'T12:00');const nw=(S.seenNear||{})[c.id]!=='old';
-return `<a class="tix${c.prio?' prio':''}" target="_blank" href="${esc(c.url)}" onclick="nearSeen('${c.id}')"><div class="tst"><span class="twd">${WD3[d.getDay()]}</span><b>${d.getDate()}</b><span class="tmo">${MES3[d.getMonth()]}</span></div><div class="tbd"><div class="tar">${c.prio?'<span class="prioStar">★</span> ':''}${esc(c.artist)}</div><div class="tvn">${esc([c.venue,c.city].filter(Boolean).join(' · '))}</div><div class="tft">${c.km!=null?`<span class="tkm">${c.km} km</span>`:''}${c.prio&&c.reg&&c.km>homeLoc().r?`<span class="ttm">${esc(c.reg)}</span>`:''}${c.time?`<span class="ttm">ore ${c.time}</span>`:''}${nw?'<span class="badge">Nuovo</span>':''}</div><div class="tbuy">Biglietti →</div></div></a>`}
+gigReg(c);return `<a class="tix${c.prio?' prio':''}${isGoing(c.id)?' going':''}" target="_blank" href="${esc(c.url)}" onclick="nearSeen('${c.id}')"><div class="tst"><span class="twd">${WD3[d.getDay()]}</span><b>${d.getDate()}</b><span class="tmo">${MES3[d.getMonth()]}</span></div><div class="tbd"><div class="tar">${c.prio?'<span class="prioStar">★</span> ':''}${esc(c.artist)}</div><div class="tvn">${esc([c.venue,c.city].filter(Boolean).join(' · '))}</div><div class="tft">${c.km!=null?`<span class="tkm">${c.km} km</span>`:''}${c.prio&&c.reg&&c.km>homeLoc().r?`<span class="ttm">${esc(c.reg)}</span>`:''}${c.time?`<span class="ttm">ore ${c.time}</span>`:''}${nw?'<span class="badge">Nuovo</span>':''}</div><div class="tbuy"><span>Biglietti →</span>${goBtn(c)}</div></div></a>`}
 function nearHTML(L){const H=homeLoc();return `<div class="sec nearsec"><h2>Vicino a te</h2><span class="small muted">${H.r} km · ★ 4 regioni · 30 giorni</span></div><div class="tixrow tgrid">${L.map(ticketCard).join('')}</div>`}
 async function fillNear(){const el=$('#near');if(!el)return;const lim=new Date(Date.now()+30*DAY).toISOString().slice(0,10);const L=(await nearConcerts()).filter(c=>c.date<=lim);const e2=$('#near');if(!e2)return;e2.innerHTML=L.length?nearHTML(L):''}
 window.nearSeen=id=>{S.seenNear=S.seenNear||{};if(S.seenNear[id]!=='old'){S.seenNear[id]='old';save()}updNavDot()};
@@ -824,11 +843,12 @@ if(!tot)html+=`<div class="card calm"><span class="calmeq">${eqHTML(4,'mini')}</
 if(unseen.length)html+=`<div class="ngrid home">${unseen.slice(0,12).map(card).join('')}</div>`;
 if(logs.length)html+=`<div class="plog">${logs.map(l=>`<a class="plrow" href="#collezione" onclick="coltab='pl'"><span class="pldot"></span><span>${esc(l.m)}</span><span class="small muted">${new Date(l.t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></a>`).join('')}</div>`;
 if(cbs.length)html+=`<div class="cbbox"><div class="dec" style="margin:16px 0 4px">Collaborazioni da decidere</div>${cbs.map(([a,b,c])=>cbRow(a,b,c)).join('')}</div>`;
+html+=goingHome();
 if(fut.length)html+=`<div class="sec"><h2>Prossimamente</h2><span class="small muted">uscite annunciate</span></div><div class="ngrid home lim6">${fut.map(card).join('')}</div>`;
 /* per te oggi */
 html+=`<div class="sec"><h2>Per te oggi</h2></div>`+duoH.replace('<div class="sec" style="margin-top:8px"><h2>Il disco del giorno</h2><span class="small muted">dalla tua mensola</span></div>','<div class="dec" style="margin:4px 0 10px">Il disco del giorno <span class="small muted" style="font-family:var(--sans)">dalla tua mensola</span></div>');
 if(otd.length)html+=`<div class="dec" style="margin:18px 0 6px">Accadde oggi</div>${otd.map(x=>`<a class="li" href="#album/${x.id}"><div class="th">${coverImg(x.id,x.artist,x.t)}</div><div class="tx"><b>${esc(x.t)}</b><span>${esc(x.artist)} · usciva ${x.yrs} ${x.yrs===1?'anno':'anni'} fa</span></div></a>`).join('')}`;
-html+=`<div id="disco3"></div>`;
+html+=annivHTML()+qHome();html+=`<div id="disco3"></div>`;
 /* artisti */
 const pr=Object.values(S.artists).filter(a=>a.prio);
 if(pr.length)html+=`<div class="sec"><h2>★ Le mie priorità</h2><a class="more" href="#artisti">Modifica</a></div><div class="avgrid">${pr.map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name,'pic prio')}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
@@ -851,9 +871,10 @@ if(!n)return;r/=n;g/=n;b/=n;const m=Math.max(r,g,b);if(m<120){const f=120/Math.m
 if(img.complete&&img.naturalWidth)go();else img.addEventListener('load',go,{once:true})}
 (function(){let tm=null,fired=false,sx=0,sy=0;const open=a=>{const id=(a.getAttribute('href')||'').split('/')[1];if(!id)return;const t=a.querySelector('.t')?.textContent||'',ar=(a.querySelector('.a')?.textContent||'').replace('★','').trim();
 const sh=sheet(`<div style="display:flex;gap:14px;align-items:center"><div class="cov" style="width:64px;flex:none">${coverImg(id,ar,t)}</div><div><div style="font-family:var(--serif);font-size:20px;line-height:1.15">${esc(t)}</div><div class="muted small" style="margin-top:3px">${esc(ar)}</div></div></div>
-<div class="qa"><a href="#album/${id}">${I.disc}Apri il disco</a><a target="_blank" href="https://open.spotify.com/search/${enc(ar+' '+t)}">${I.play}Ascolta su Spotify</a>${S.seen[id]==='new'?`<button data-q="seen">${I.check}Segna come visto</button>`:''}<button data-q="share">${I.share}Condividi</button></div>`);
+<div class="qa"><a href="#album/${id}">${I.disc}Apri il disco</a><a target="_blank" href="https://open.spotify.com/search/${enc(ar+' '+t)}">${I.play}Ascolta su Spotify</a>${S.seen[id]==='new'?`<button data-q="seen">${I.check}Segna come visto</button>`:''}<button data-q="later">${I.plus}${S.albums[id]?.q?'Già in «Da ascoltare»':'Da ascoltare'}</button><button data-q="share">${I.share}Condividi</button></div>`);
 sh.querySelectorAll('.qa a').forEach(x=>x.addEventListener('click',()=>setTimeout(()=>sh.remove(),50)));
 sh.querySelector('[data-q="seen"]')?.addEventListener('click',()=>{S.seen[id]='old';save();sh.remove();render()});
+sh.querySelector('[data-q="later"]').addEventListener('click',()=>{if(!S.albums[id]?.q)setAlb(id,{q:Date.now()},{title:t},ar,'');sh.remove();toast('Aggiunto a «Da ascoltare»')});
 sh.querySelector('[data-q="share"]').addEventListener('click',()=>shareIt(t+' – '+ar,'https://open.spotify.com/search/'+enc(ar+' '+t)))};
 document.addEventListener('touchstart',e=>{const a=e.target.closest&&e.target.closest('a.news');if(!a)return;fired=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}open(a)},520)},{passive:true});
 document.addEventListener('touchmove',e=>{if(tm&&(Math.abs(e.touches[0].clientX-sx)>8||Math.abs(e.touches[0].clientY-sy)>8)){clearTimeout(tm);tm=null}},{passive:true});
@@ -870,6 +891,56 @@ document.addEventListener('touchstart',e=>{y0=null;if(e.touches.length!==1||wind
 document.addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(window.scrollY>2||dy<0){dy=0;if(b)b.style.opacity=0;return}
 if(!b){b=document.createElement('div');b.className='pullb';b.innerHTML=I.back+'<span></span>';document.body.appendChild(b)}const k=Math.min(dy/TH,1);b.style.opacity=k;b.style.transform=`translate(-50%,${-60+70*k}px)`;b.classList.toggle('ok',dy>=TH);b.querySelector('span').textContent=dy>=TH?'Lascia per tornare indietro':'Trascina per tornare indietro'},{passive:true});
 document.addEventListener('touchend',()=>{if(y0!==null&&dy>=TH){try{navigator.vibrate&&navigator.vibrate(8)}catch(x){}goBackApp()}y0=null;dy=0;if(b){b.remove();b=null}},{passive:true});})();
+
+
+/* ---------- FASE 3: «Ci vado», Calendario, Preparati, Da ascoltare, anniversari ---------- */
+const GIGS={};function gigReg(c){if(c&&c.id)GIGS[c.id]=c}
+function goingList(){return Object.values(S.going||{}).filter(g=>g&&g.date).sort((a,b)=>a.date.localeCompare(b.date))}
+function isGoing(id){return !!(S.going||{})[id]}
+function goBtn(c){const on=isGoing(c.id);return `<button class="gob${on?' on':''}" onclick="event.preventDefault();event.stopPropagation();goGig('${esc(c.id)}')">${on?'✓ Ci vado':'Ci vado?'}</button>`}
+function daysTo(d){return Math.round((new Date(d+'T12:00')-new Date(today()+'T12:00'))/DAY)}
+function untilTxt(d){const n=daysTo(d);return n===0?'Stasera':n===1?'Domani':n<0?(n===-1?'Ieri':`${-n} giorni fa`):`Tra ${n} giorni`}
+window.goGig=id=>{const c=GIGS[id]||(S.going||{})[id];if(!c)return;S.going=S.going||{};
+if(!isGoing(id)){S.going[id]={u:Date.now(),id,artist:c.artist,date:c.date,time:c.time||'',city:c.city||'',venue:c.venue||'',url:c.url||''};if(S.del)delete S.del['g:'+id];save();toast('Segnato: ci vai! 🎟️');gigSheet(id,true)}else gigSheet(id)};
+function gigSheet(id,fresh){const g=S.going[id];if(!g)return;const d=new Date(g.date+'T12:00');
+const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">${fresh?'Ci vai!':untilTxt(g.date)}</div><h2 style="font-size:28px;margin:4px 0 2px">${esc(g.artist)}</h2>
+<p class="muted" style="margin:0">${esc(WD3[d.getDay()])} ${d.getDate()} ${esc(MESI[d.getMonth()])} ${d.getFullYear()}${g.time?' · ore '+esc(g.time):''}<br>${esc([g.venue,g.city].filter(Boolean).join(' · '))}</p>
+<div class="qa"><button data-g="cal">${I.plus}Aggiungi al Calendario dell'iPhone</button><button data-g="prep">${I.play}Preparati al concerto</button>${g.url?`<a target="_blank" href="${esc(g.url)}">${I.ticket}Biglietti</a>`:''}${g.venue||g.city?`<a target="_blank" href="https://maps.apple.com/?q=${enc([g.venue,g.city].filter(Boolean).join(', '))}">${I.search}Come arrivare</a>`:''}<button data-g="no" style="color:var(--mu)">Non ci vado più</button></div>`);
+sh.querySelector('[data-g=cal]').onclick=()=>gigCal(g);sh.querySelector('[data-g=prep]').onclick=()=>{sh.remove();prepSheet(g.artist)};
+sh.querySelector('[data-g=no]').onclick=()=>{delete S.going[id];tomb('g:'+id);save();sh.remove();toast('Tolto da «Ci vado»');render()};sh.querySelectorAll('.qa a').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>sh.remove(),50)));
+const x=sh.querySelector('.x');if(x)x.addEventListener('click',()=>render())}
+function gigCal(g){const p=n=>String(n).padStart(2,'0');const dt=g.date.replace(/-/g,'');let st,en;
+if(g.time){const[h,m]=g.time.split(':').map(Number);st=`DTSTART;TZID=Europe/Rome:${dt}T${p(h)}${p(m||0)}00`;const e=new Date(2000,0,1,h+3,m||0);en=`DTEND;TZID=Europe/Rome:${dt}T${p(e.getHours())}${p(e.getMinutes())}00`}
+else{const n=new Date(g.date+'T12:00');n.setDate(n.getDate()+1);st=`DTSTART;VALUE=DATE:${dt}`;en=`DTEND;VALUE=DATE:${n.toISOString().slice(0,10).replace(/-/g,'')}`}
+const esc2=t=>String(t||'').replace(/[\\,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//OutLoud//IT','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${g.id}@outloud`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z`,st,en,`SUMMARY:🎸 ${esc2(g.artist)}`,`LOCATION:${esc2([g.venue,g.city].filter(Boolean).join(', '))}`,`DESCRIPTION:${esc2('Concerto segnato su OutLoud!'+(g.url?' · Biglietti: '+g.url:''))}`,'BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:Domani il concerto','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+const f=new File([ics],'concerto-'+norm(g.artist).replace(/\s+/g,'-')+'.ics',{type:'text/calendar'});
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(ios){const u=URL.createObjectURL(f);const w=window.open(u,'_blank');if(!w)location.assign(u);setTimeout(()=>URL.revokeObjectURL(u),60000);return}
+const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Evento scaricato: aprilo per aggiungerlo al calendario')}
+window.prepSheet=name=>{const a=Object.values(S.artists).find(x=>norm(x.name)===norm(name));const pl=Object.values(S.pls||{}).find(p=>norm(p.a||'')===norm(name));
+const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Preparati al concerto</div><h2 style="font-size:28px;margin:4px 0 6px">${esc(name)}</h2>
+<p class="small muted" style="margin:0;line-height:1.5">Le scalette degli ultimi concerti ti dicono cosa suoneranno: ascoltale nei giorni prima, così arrivi pronto.</p>
+<div class="qa"><a target="_blank" href="https://www.setlist.fm/search?query=${enc(name)}">${I.ticket}Le ultime scalette (setlist.fm)</a><a target="_blank" href="https://open.spotify.com/search/${enc(name+' setlist '+new Date().getFullYear())}">${I.play}Playlist della scaletta su Spotify</a>${a?`<a href="#artista/${a.mbid}">${I.mic}I brani più amati</a>`:''}${pl&&pl.sp?`<a target="_blank" href="https://open.spotify.com/playlist/${esc(pl.sp)}">${I.disc}La tua playlist completa</a>`:''}</div>`);
+sh.querySelectorAll('.qa a').forEach(x=>x.addEventListener('click',()=>setTimeout(()=>sh.remove(),50)))};
+function gigCard(g){const d=new Date(g.date+'T12:00');const n=daysTo(g.date);const past=n<0;
+return `<div class="gcard"><div class="gcd">${past?`<b>✓</b><span>visto?</span>`:n<=1?`<b>${n?'1':'★'}</b><span>${n?'domani':'stasera'}</span>`:`<b>${n}</b><span>giorni</span>`}</div><div class="gtx"><b>${esc(g.artist)}</b><span>${esc(WD3[d.getDay()])} ${d.getDate()} ${esc(MES3[d.getMonth()])}${g.time?' · ore '+esc(g.time):''} · ${esc([g.venue,g.city].filter(Boolean).join(', '))}</span>
+<div class="gact">${past?`<button class="btn sm" onclick='addDiary(null,${esc(JSON.stringify({gid:g.id,artist:g.artist,date:g.date,city:g.city,venue:g.venue}))})'>Aggiungi al diario</button><button class="btn sm ghost" onclick="goGig('${esc(g.id)}')">Altro</button>`:`<button class="btn sm" onclick="prepSheet(${esc(JSON.stringify(g.artist))})">Preparati</button><button class="btn sm ghost" onclick="goGig('${esc(g.id)}')">Dettagli</button>`}</div></div></div>`}
+function goingHTML(all){const L=goingList();const fut=L.filter(g=>g.date>=today()),past=L.filter(g=>g.date<today());
+if(!L.length)return `<div class="card empty" style="margin-top:12px"><h3>I concerti a cui vai</h3><p>Tocca «Ci vado?» su un concerto: lo trovi qui con il conto alla rovescia, lo aggiungi al Calendario e ti prepari con le ultime scalette.</p></div>`;
+return (fut.length?`<div class="ggrid">${fut.map(gigCard).join('')}</div>`:'')+(past.length?`<div class="dec" style="margin:18px 0 4px">Com'è andata? Aggiungili al diario</div><div class="ggrid">${past.map(gigCard).join('')}</div>`:'')}
+function goingHome(){const L=goingList().filter(g=>daysTo(g.date)>=-14&&daysTo(g.date)<=120);if(!L.length)return '';return `<div class="sec"><h2>I miei concerti</h2><a class="more" href="#concerti" onclick="ctab='g'">Tutti</a></div><div class="ggrid">${L.slice(0,3).map(gigCard).join('')}</div>`}
+/* Da ascoltare */
+function qList(){return Object.entries(S.albums).filter(([,v])=>v.q).sort((a,b)=>b[1].q-a[1].q)}
+function qHTML(){const L=qList();if(!L.length)return `<div class="card empty" style="margin-top:12px"><h3>Da ascoltare</h3><p>I dischi che vuoi ascoltare con calma. Aggiungili con «＋ Da ascoltare» dalla scheda del disco, o tenendo premuta una copertina.</p></div>`;
+return `<p class="small muted" style="margin:12px 0 2px">${L.length} ${L.length===1?'disco':'dischi'}, dal più recente. Quando l'hai ascoltato tocca ✓.</p><div class="qgrid">${L.map(([id,v])=>`<div class="qrow"><a class="th" href="#album/${id}">${coverImg(id,v.a,v.t)}</a><a class="tx" href="#album/${id}"><b>${esc(v.t)}</b><span>${esc(v.a||'')}${v.d?' · '+v.d.slice(0,4):''} · aggiunto ${new Date(v.q).toLocaleDateString('it-IT',{day:'numeric',month:'short'})}</span></a><a class="iconbtn" target="_blank" href="https://open.spotify.com/search/${enc((v.a||'')+' '+v.t)}" title="Spotify">${I.play}</a><button class="iconbtn" title="Ascoltato" onclick="qDone('${id}')">${I.check}</button></div>`).join('')}</div>`}
+window.qDone=id=>{const v=S.albums[id];if(!v)return;setAlb(id,{q:0},{title:v.t},v.a,v.aid);toast('Ascoltato ✓');render()};
+function qHome(){const L=qList();if(!L.length)return '';return `<a class="qmini" href="#collezione" onclick="coltab='q'"><div class="qc">${L.slice(0,4).map(([id,v])=>`<div>${coverImg(id,v.a,v.t)}</div>`).join('')}</div><div style="flex:1;min-width:0"><b style="display:block">Da ascoltare</b><span class="small muted">${L.length} ${L.length===1?'disco ti aspetta':'dischi ti aspettano'} · l'ultimo: ${esc(L[0][1].t)}</span></div><span class="plchev">›</span></a>`}
+/* anniversari dei tuoi CD (tondi: 5, 10, 15… anni) nei prossimi 7 giorni */
+function annivHTML(){const t=new Date(today()+'T12:00'),out=[];Object.entries(S.albums).forEach(([id,v])=>{if(!v.cd||!v.d||v.d.length<10)return;const[y,m,d]=v.d.split('-').map(Number);
+for(let k=0;k<7;k++){const x=new Date(t.getTime()+k*DAY);if(x.getMonth()+1===m&&x.getDate()===d){const yrs=x.getFullYear()-y;if(yrs>0&&yrs%5===0)out.push({id,v,yrs,k,x})}}});
+if(!out.length)return '';out.sort((a,b)=>a.k-b.k||b.yrs-a.yrs);
+return `<div class="dec" style="margin:18px 0 6px">Anniversari dei tuoi CD</div>${out.slice(0,4).map(o=>`<a class="li" href="#album/${o.id}"><div class="th">${coverImg(o.id,o.v.a,o.v.t)}</div><div class="tx"><b>${esc(o.v.t)}</b><span>${esc(o.v.a||'')} · compie <b style="display:inline;color:var(--gold)">${o.yrs} anni</b> ${o.k===0?'oggi':o.k===1?'domani':WD3[o.x.getDay()]==='dom'?'domenica':esc(['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'][o.x.getDay()])}</span></div></a>`).join('')}`}
 
 window.markAll=()=>{for(const k in S.seen)if(S.seen[k]==='new')S.seen[k]='old';save();render()};
 
@@ -1049,7 +1120,7 @@ if(alb.length){const f=alb[0],l=alb[alb.length-1];html+=`<div class="sec"><h2>Cu
 ${alb.length>2?(()=>{let g=0,gi=0;for(let i=1;i<alb.length;i++){const d=+alb[i].d.slice(0,4)-+alb[i-1].d.slice(0,4);if(d>g){g=d;gi=i}}return g>=4?`<p class="ann">La pausa più lunga: ${g} anni, tra <b>${esc(alb[gi-1].t)}</b> e <b>${esc(alb[gi].t)}</b>.</p>`:''})():''}
 ${(()=>{const D={};alb.forEach(r=>{const d=Math.floor(+r.d.slice(0,4)/10)*10;D[d]=(D[d]||0)+1});const b=Object.entries(D).sort((x,y)=>y[1]-x[1])[0];return b&&b[1]>1?`<p class="ann">Il decennio più prolifico: gli ${decName(+b[0]).toLowerCase()}, con ${b[1]} album.</p>`:''})()}</div>`}
 return html}
-function concertRow(c){const[y,m,d]=(c.date||'--').split('-');const nw=(S.seenGigs||{})[c.id]==='new';return `<a class="li" target="_blank" href="${esc(c.url)}" onclick="if((S.seenGigs||{})['${c.id}']==='new'){S.seenGigs['${c.id}']='old';save()}"><div class="date"><b>${+d||'?'}</b><span>${m?MES3[+m-1]:''}</span></div><div class="tx"><b>${esc(c.artist)}${nw?' <span class="badge">Nuovo</span>':''}</b><span>${esc([c.city,c.venue].filter(Boolean).join(' · '))}${c.cc&&c.cc!=='IT'?' · '+esc(c.country):''}${y?' · '+y:''}${c.time?' · ore '+c.time:''}</span></div><span class="small" style="color:var(--gold);font-weight:600">Biglietti</span></a>`}
+function concertRow(c){gigReg(c);const[y,m,d]=(c.date||'--').split('-');const nw=(S.seenGigs||{})[c.id]==='new';return `<a class="li" target="_blank" href="${esc(c.url)}" onclick="if((S.seenGigs||{})['${c.id}']==='new'){S.seenGigs['${c.id}']='old';save()}"><div class="date"><b>${+d||'?'}</b><span>${m?MES3[+m-1]:''}</span></div><div class="tx"><b>${esc(c.artist)}${nw?' <span class="badge">Nuovo</span>':''}</b><span>${esc([c.city,c.venue].filter(Boolean).join(' · '))}${c.cc&&c.cc!=='IT'?' · '+esc(c.country):''}${y?' · '+y:''}${c.time?' · ore '+c.time:''}</span></div>${goBtn(c)}<span class="small" style="color:var(--gold);font-weight:600">Biglietti</span></a>`}
 
 /* ---------- SCHEDA ALBUM ---------- */
 async function vAlbum(app,rgid,ok){app.innerHTML=loading;let rg;
@@ -1068,13 +1139,13 @@ app.innerHTML=`<div class="tintbg" id="tint"></div><a class="iconbtn back" href=
 <div style="margin-top:6px">${whenBadge(rg['first-release-date'])}</div>
 <div style="margin-top:12px">${genres.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn sm" target="_blank" href="https://open.spotify.com/search/${enc(artist+' '+rg.title)}">Ascolta su Spotify</a>
-<button class="btn sm ghost" id="cdb" onclick="toggleCD()">${mine.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD'}</button><button class="btn sm ghost shb" onclick='shareIt(${esc(JSON.stringify(rg.title+" – "+artist))},${esc(JSON.stringify("https://open.spotify.com/search/"+enc(artist+" "+rg.title)))})'>${I.share}Condividi</button></div></div></div>
+<button class="btn sm ghost" id="cdb" onclick="toggleCD()">${mine.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD'}</button><button class="btn sm ghost" id="qb" onclick="toggleQ()">${mine.q?'✓ Da ascoltare':'＋ Da ascoltare'}</button><button class="btn sm ghost shb" onclick='shareIt(${esc(JSON.stringify(rg.title+" – "+artist))},${esc(JSON.stringify("https://open.spotify.com/search/"+enc(artist+" "+rg.title)))})'>${I.share}Condividi</button></div></div></div>
 <div class="sec"><h2>Le mie note</h2></div>
 <textarea id="note" rows="3" placeholder="Un ricordo, un pensiero, il brano preferito…" style="margin-top:12px">${esc(mine.n||'')}</textarea>
 <div id="info"></div><div id="ed"></div><div class="sec"><h2>Tracce<span id="trkv" class="small" style="font-family:var(--sans);color:var(--gold);font-weight:600;margin-left:10px"></span></h2><span class="small muted">tocca ▶ per 30 secondi</span></div><div id="trk">${loading}</div>`;
 coverTint(app.querySelector('.cov img'));const drawStars=()=>{if(!$('#stars'))return;$('#stars').innerHTML=[1,2,3,4,5].map(i=>`<button class="${(S.albums[rgid]?.r||0)>=i?'on':''}" data-i="${i}">★</button>`).join('');$('#stars').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;setAlb(rgid,{r:(S.albums[rgid]?.r===i?0:i)},rg,artist,aid);drawStars()})};drawStars();
 $('#note').onchange=e=>setAlb(rgid,{n:e.target.value.trim()},rg,artist,aid);
-window.toggleCD=()=>{setAlb(rgid,{cd:!S.albums[rgid]?.cd},rg,artist,aid);$('#cdb').textContent=S.albums[rgid]?.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD';toast(S.albums[rgid]?.cd?'Aggiunto alla tua mensola':'Tolto dalla mensola')};
+window.toggleQ=()=>{const on=!S.albums[rgid]?.q;setAlb(rgid,{q:on?Date.now():0},rg,artist,aid);$('#qb').textContent=on?'✓ Da ascoltare':'＋ Da ascoltare';toast(on?'Aggiunto a «Da ascoltare»':'Tolto da «Da ascoltare»')};window.toggleCD=()=>{setAlb(rgid,{cd:!S.albums[rgid]?.cd},rg,artist,aid);$('#cdb').textContent=S.albums[rgid]?.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD';toast(S.albums[rgid]?.cd?'Aggiunto alla tua mensola':'Tolto dalla mensola')};
 if(!rels.length){$('#trk').innerHTML='<div class="card muted">Elenco tracce non disponibile.</div>';return}
 let eds=[];try{const bj=await mbc(`release?release-group=${rgid}&inc=media&limit=100`,30*DAY);eds=(bj.releases||[]).map(r=>{const md=r.media||[];return{id:r.id,t:r.title,dis:r.disambiguation||'',d:r.date||'',c:r.country||'',n:md.reduce((x,m)=>x+(m['track-count']||0),0),m:md.length,st:r.status,f:[...new Set(md.map(m=>m.format||''))]}})}catch(e){}
 if(!ok())return;
@@ -1105,7 +1176,7 @@ ${sib.map(r=>`<a class="vrow sib" href="#album/${r.id}"><div class="vtx"><b>${es
 $('#ed').querySelectorAll('.vrow[data-id]').forEach(r=>r.onclick=e=>{if(e.target.closest('.vmine'))return;view=r.dataset.id;drawEd();loadRel(view)});
 $('#ed').querySelectorAll('.vmine').forEach(b=>b.onclick=()=>{const id=b.dataset.id;const was=S.albums[rgid]?.rel===id;setAlb(rgid,was?{rel:''}:{rel:id,cd:true},rg,artist,aid);if(!was){view=id;loadRel(id)}$('#cdb').textContent=S.albums[rgid]?.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD';toast(was?'Versione tolta':'Salvata la tua versione: '+(eds.find(e=>e.id===id)?.nm||''));drawEd()})};
 drawEd();loadRel(view)}
-function setAlb(id,patch,rg,artist,aid){const cur=S.albums[id]||{t:rg.title,a:artist,aid,d:rg['first-release-date']||''};Object.assign(cur,patch);cur.u=Date.now();if(!cur.cd&&!cur.r&&!cur.n&&!cur.rel){delete S.albums[id];tomb('b:'+id)}else{S.albums[id]=cur;if(S.del)delete S.del['b:'+id]}save()}
+function setAlb(id,patch,rg,artist,aid){const cur=S.albums[id]||{t:rg.title,a:artist,aid,d:rg['first-release-date']||''};Object.assign(cur,patch);cur.u=Date.now();if(!cur.cd&&!cur.r&&!cur.n&&!cur.rel&&!cur.q){delete S.albums[id];tomb('b:'+id)}else{S.albums[id]=cur;if(S.del)delete S.del['b:'+id]}save()}
 
 /* ---------- RICERCA ---------- */
 let sq='',sk='artist';
@@ -1128,8 +1199,9 @@ catch(e){if(id===searchId)R.innerHTML=`<div class="empty">Ricerca non riuscita (
 /* ---------- CONCERTI ---------- */
 let ctab='v';
 async function vConcerts(app,_,ok){app.innerHTML=`<div class="top"><h1 style="font-size:30px">Concerti</h1><button class="iconbtn" onclick="addDiary()">${I.plus}</button></div>
-<div class="tabs" id="ct">${[['v','Vicino a te'],['m','Prossimi 30 giorni'],['it','🇮🇹 Italia'],['w','Nel mondo'],['d','Il mio diario']].map(([k,l])=>`<button class="tab ${k===ctab?'on':''}" data-k="${k}">${l}</button>`).join('')}</div><div id="cb">${loading}</div>`;
+<div class="tabs" id="ct">${[['v','Vicino a te'],['g','Ci vado'+(goingList().filter(g=>g.date>=today()).length?' · '+goingList().filter(g=>g.date>=today()).length:'')],['m','Prossimi 30 giorni'],['it','🇮🇹 Italia'],['w','Nel mondo'],['d','Il mio diario']].map(([k,l])=>`<button class="tab ${k===ctab?'on':''}" data-k="${k}">${l}</button>`).join('')}</div><div id="cb">${loading}</div>`;
 $('#ct').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ctab=b.dataset.k;vConcerts(app,_,ok)});const B=$('#cb');
+if(ctab==='g'){B.innerHTML=goingHTML(true);return}
 if(ctab==='d'){const L=S.diary.slice().sort((a,b)=>b.date.localeCompare(a.date));B.innerHTML=L.length?`<p class="small muted">${L.length} ${L.length===1?'concerto visto':'concerti visti'}</p>`+L.map((c,i)=>{const[y,m,d]=c.date.split('-');return`<div class="li" onclick="addDiary('${c.id}')"><div class="date"><b>${+d}</b><span>${MES3[+m-1]} ${y.slice(2)}</span></div><div class="tx"><b>${esc(c.artist)}</b><span>${esc([c.city,c.venue].filter(Boolean).join(' · '))}${c.note?' · '+esc(c.note):''}</span></div></div>`}).join(''):`<div class="card empty"><h3>Il tuo diario dei concerti</h3><p>Annota i concerti a cui sei stato: data, città, locale e un ricordo.</p><button class="btn" style="margin-top:12px" onclick="addDiary()">Aggiungi un concerto</button></div>`;return}
 if(ctab==='v'){const H=homeLoc();B.innerHTML=`<div class="small muted" style="margin:10px 0">Cerco i concerti dei tuoi artisti in zona…</div>`;const L=await nearConcerts();if(!ok()||ctab!=='v')return;
 const lim=new Date(Date.now()+30*DAY).toISOString().slice(0,10);
@@ -1141,7 +1213,7 @@ B.innerHTML=`<div id="prog2" class="small muted">Cerco i concerti dei tuoi ${Obj
 const all=await allConcerts();if(!ok()||ctab==='d')return;const lim=new Date(Date.now()+30*DAY).toISOString().slice(0,10);const L=all.filter(c=>c.date>=today()&&(ctab==='m'?(c.cc==='IT'&&c.date<=lim):ctab==='it'?c.cc==='IT':c.cc!=='IT'));
 let html='',mon='';for(const c of L){const k=c.date.slice(0,7);if(k!==mon){mon=k;html+=`<div class="dec">${MESI[+k.slice(5)-1]} ${k.slice(0,4)}</div>`}html+=concertRow(c)}
 B.innerHTML=(ctab==='m'?`<p class="small muted" style="margin:10px 0 0">Chi dei tuoi artisti suona in Italia da oggi al ${fmtDate(lim)}.</p>`:'')+(html||`<div class="card muted small" style="margin-top:12px">Nessun concerto ${ctab==='m'?'in Italia nel prossimo mese':ctab==='it'?'in Italia':'all\'estero'} annunciato per i tuoi artisti.</div>`)+`<p class="small muted" style="margin-top:18px;line-height:1.5">Le date arrivano da Ticketmaster. Alcuni concerti italiani in vendita solo su TicketOne potrebbero mancare: dalla scheda dell'artista puoi cercarli anche lì.</p>`}
-window.addDiary=function(id){const c=S.diary.find(x=>x.id===id)||{date:today(),artist:'',city:'',venue:'',note:''};
+window.addDiary=function(id,pre){const c=S.diary.find(x=>x.id===id)||Object.assign({date:today(),artist:'',city:'',venue:'',note:''},pre||{});
 const s=sheet(`<h2 style="margin-bottom:14px">${id?'Modifica concerto':'Nuovo concerto visto'}</h2>
 <div class="field"><label>Artista</label><input id="da" list="dal" value="${esc(c.artist)}"><datalist id="dal">${Object.values(S.artists).map(a=>`<option value="${esc(a.name)}">`).join('')}</datalist></div>
 <div class="field"><label>Data</label><input id="dd" type="date" value="${esc(c.date)}"></div>
@@ -1150,17 +1222,18 @@ const s=sheet(`<h2 style="margin-bottom:14px">${id?'Modifica concerto':'Nuovo co
 <div class="field"><label>Un ricordo</label><textarea id="dn" rows="2">${esc(c.note)}</textarea></div>
 <div class="row" style="gap:10px"><button class="btn" id="dsave">Salva</button>${id?'<button class="btn ghost" id="ddel" style="color:var(--red)">Elimina</button>':''}</div>`);
 $('#dsave',s).onclick=()=>{const v={u:Date.now(),id:id||'c'+Date.now(),artist:$('#da',s).value.trim(),date:$('#dd',s).value,city:$('#dc',s).value.trim(),venue:$('#dv',s).value.trim(),note:$('#dn',s).value.trim()};if(!v.artist||!v.date)return toast('Servono artista e data');
-S.diary=S.diary.filter(x=>x.id!==v.id);S.diary.push(v);save();s.remove();ctab='d';render()};
+S.diary=S.diary.filter(x=>x.id!==v.id);S.diary.push(v);if(pre&&pre.gid&&S.going){delete S.going[pre.gid];tomb('g:'+pre.gid)}save();s.remove();ctab='d';render()};
 if(id)$('#ddel',s).onclick=()=>{S.diary=S.diary.filter(x=>x.id!==id);tomb('c:'+id);save();s.remove();render()}};
 
 /* ---------- COLLEZIONE ---------- */
 let coltab='cd';
-if(!['cd','pl','w'].includes(coltab))coltab='cd';
+if(!['cd','pl','w','q'].includes(coltab))coltab='cd';
 function vCollection(app){const A=Object.entries(S.albums);const cds=A.filter(([,v])=>v.cd).sort((a,b)=>(a[1].a||'').localeCompare(b[1].a||'')||(a[1].d||'').localeCompare(b[1].d||''));const rated=A.filter(([,v])=>v.r).sort((a,b)=>b[1].r-a[1].r||(a[1].t||'').localeCompare(b[1].t||''));
 app.innerHTML=`<div class="top"><div><h1 style="font-size:30px">La mia mensola</h1><div class="sub">${cds.length} CD · ${new Set(cds.map(([,v])=>v.a)).size} artisti</div></div><button class="iconbtn" onclick="addCdList()" title="Aggiungi CD da elenco">${I.plus}</button></div>
-<div class="tabs" id="colt">${[['cd','I miei CD'],['pl','Le mie playlist']].map(([k,l])=>`<button class="tab ${k===coltab||(k==='pl'&&coltab==='w')?'on':''}" data-k="${k}">${l}</button>`).join('')}</div><div id="colb"></div>`;
+<div class="tabs" id="colt">${[['cd','I miei CD'],['q','Da ascoltare'+(qList().length?' · '+qList().length:'')],['pl','Le mie playlist']].map(([k,l])=>`<button class="tab ${k===coltab||(k==='pl'&&coltab==='w')?'on':''}" data-k="${k}">${l}</button>`).join('')}</div><div id="colb"></div>`;
 $('#colt').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{coltab=b.dataset.k;vCollection(app)});setTimeout(()=>coltab==='cd'?attachIndex():document.querySelectorAll('.azidx,.azbig').forEach(e=>e.remove()),0);
-if(!['cd','pl','w'].includes(coltab))coltab='cd';
+if(!['cd','pl','w','q'].includes(coltab))coltab='cd';
+if(coltab==='q'){$('#colb').innerHTML=qHTML();fillCovers($('#colb'));return}
 if(coltab==='pl'){const W=Object.entries(S.wrapped||{}).sort((a,b)=>b[0]==='sempre'?-1:a[0]==='sempre'?1:b[0]-a[0]);const ims=[];W.forEach(([,w])=>wrTracks(w).slice(0,3).forEach(t=>{if(t.img&&ims.length<4&&!ims.includes(t.img))ims.push(t.img)}));const P=Object.keys(S.pls||{}).sort((a,b)=>sortName(S.pls[a].a).localeCompare(sortName(S.pls[b].a)));
 $('#colb').innerHTML=`<button class="plcard wr" onclick="coltab='w';render()"><div class="mos sm">${[0,1,2,3].map(i=>ims[i]?`<div class="wtile ok" style="background-image:url('${esc(ims[i])}')"></div>`:'<div class="wtile"></div>').join('')}</div><div style="flex:1;min-width:0"><div style="font-family:var(--serif);font-size:19px">I miei Wrapped</div><div class="small muted">${W.length?`${W.filter(([y])=>y!=='sempre').length} anni · ${allWrapped().length} brani in Tutti i miei Wrapped`:'I tuoi anni su Spotify'}</div></div><span class="plchev">›</span></button>
 ${P.length?`<div class="sec" style="margin-top:22px"><h2>Artisti</h2><span class="small muted">${P.length}</span></div>${P.map(plCard).join('')}`:''}
@@ -1565,7 +1638,7 @@ if(w['2026']&&w.sempre&&!w['2026'].min&&!/(19|20)\d\d/.test(w['2026'].plName||''
 function mergeState(L,R){if(!R)return L;const out=Object.assign(blank(),R,L);const del=Object.assign({},R.del||{},L.del||{});
 for(const k in del){const o=(L.del||{})[k]||0,r=(R.del||{})[k]||0;del[k]=Math.max(o,r)}
 const mm=(a,b,pre)=>{const o={};for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){const x=(a||{})[k],y=(b||{})[k];const w=!x?y:!y?x:((x.u||0)>=(y.u||0)?x:y);if(del[pre+k]&&del[pre+k]>(w.u||w.addedAt||0))continue;o[k]=w}return o};
-out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');out.wrHide=mm(L.wrHide,R.wrHide,'h:');out.pls=mm(L.pls,R.pls,'p:');out.plHide=mm(L.plHide,R.plHide,'q:');
+out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');out.wrHide=mm(L.wrHide,R.wrHide,'h:');out.pls=mm(L.pls,R.pls,'p:');out.plHide=mm(L.plHide,R.plHide,'q:');out.going=mm(L.going,R.going,'g:');
 const dm={};[...(R.diary||[]),...(L.diary||[])].forEach(c=>{const p=dm[c.id];if(!p||(c.u||0)>=(p.u||0))dm[c.id]=c});out.diary=Object.values(dm).filter(c=>!(del['c:'+c.id]&&del['c:'+c.id]>(c.u||0)));
 out.seen=Object.assign({},R.seen||{},L.seen||{});for(const k in out.seen)if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old';
 out.seenGigs=Object.assign({},R.seenGigs||{},L.seenGigs||{});out.wrapped=Object.assign({},R.wrapped||{},L.wrapped||{});for(const y in out.wrapped)if(del['w:'+y]&&del['w:'+y]>(out.wrapped[y].u||0))delete out.wrapped[y];
