@@ -524,7 +524,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.50';
+const VER='2.51';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1040,13 +1040,77 @@ const riga=x=>{if(x.k===0){const{a,r}=x;return `<a class="cal-r" href="#album/${
 if(x.k===1){const c=x.g;return `<a class="cal-r" href="${esc(c.url||'#concerti')}" target="_blank" rel="noopener"><span class="cal-cov ${x.go?'go':'gig'}"><i>🎤</i></span><div class="cal-x"><b>${esc(c.artist)}${star(c.prio)}</b><span><em>${esc(c.city||'')}</em>${c.venue?' · '+esc(c.venue):''}${c.time?' · ore '+esc(c.time):''}</span><i class="${x.go?'go':'gig'}">${x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'')}</i></div></a>`}
 const{id,v}=x;return `<a class="cal-r" href="#album/${id}"><span class="cal-cov">${coverImg(id,v.a,v.t)}</span><div class="cal-x"><b>${esc(v.t)}</b><span><em>${esc(v.a||'')}</em> · dalla tua mensola</span><i class="ann">💿 Compie ${x.n} anni</i></div></a>`};
 const corpo=giorni.length?giorni.map(d=>`<div class="cal-g${d===t?' oggi':''}"><div class="cal-d"><b>${d===t?'Oggi':dd(d,{weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d,{month:'short'})}</small></div><div class="cal-e">${per[d].sort((a,b)=>a.k-b.k).map(riga).join('')}</div></div>`).join(''):`<div class="card muted" style="text-align:center">Nessuna uscita né concerto nelle prossime 8 settimane</div>`;
-const box=$('#calbox');if(!box)return;box.innerHTML=`<div class="cal-hero"><div class="cal-logo"><span class="lo-out">OUT</span><span class="lo-loud">Loud!</span></div><h1>Calendario</h1>
+window._cal={t,fine,riep,giorni,per,dd};const box=$('#calbox');if(!box)return;box.innerHTML=`<div class="cal-hero"><div class="cal-logo"><span class="lo-out">OUT</span><span class="lo-loud">Loud!</span></div><h1>Calendario</h1>
 <div class="cal-sub">${dd(t,{day:'numeric',month:'long'})} – ${dd(fine,{day:'numeric',month:'long',year:'numeric'})}${riep?' · '+riep:''}</div>
 <div class="cal-leg"><span>🎵 Uscite</span><span>🎤 Concerti</span><span>✓ Ci vado</span><span>💿 Anniversari dei tuoi CD</span><span><b class="cal-star" style="margin:0">★</b> Prioritari</span></div></div>
-<div class="cal-az"><button class="btn" onclick="calStampa()">🖨️ Salva PDF / Stampa</button></div>
+<div class="cal-az"><button class="btn" id="calpdf" onclick="calPdf()">📄 Crea il PDF</button><button class="btn ghost" onclick="calStampa()">🖨️ Stampa</button></div>
 <div class="cal-l">${corpo}</div>${giorni.length?`<div class="cal-fine">Nient'altro annunciato fino al ${dd(fine,{day:'numeric',month:'long'})}</div>`:''}
 <div class="cal-firma"><span><b>OutLoud!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t,{day:'numeric',month:'long',year:'numeric'})}</small></div>`;
 fillCovers&&fillCovers(box);box.querySelectorAll('a.cal-r[href^="#"]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>sh.remove(),30)))};
+
+/* ---------- 2.51: PDF del calendario disegnato dall'app (funziona anche nell'app installata su iPhone e iPad, dove la stampa del browser non c'è) ---------- */
+function pdfFromJpegs(pages){const enc=new TextEncoder();const parts=[];let len=0;const off=[];const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+const obj=(n,body)=>{off[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+const N=pages.length,kids=[];for(let i=0;i<N;i++)kids.push(`${3+i*3} 0 R`);
+obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push(`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`));
+pages.forEach((pg,i)=>{const P=3+i*3,C=P+1,Im=P+2;const W=595.28,H=841.89;
+obj(P,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${Im} 0 R >> >> /Contents ${C} 0 R >>`));
+const cs=`q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;obj(C,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('\nendstream')});
+obj(Im,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`);push(pg.jpg);push('\nendstream')})});
+const xref=len;let x=`xref\n0 ${off.length}\n0000000000 65535 f \n`;for(let i=1;i<off.length;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';push(x);push(`trailer\n<< /Size ${off.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+return new Blob(parts,{type:'application/pdf'})}
+const loadImg=u=>new Promise(r=>{if(!u)return r(null);const i=new Image();i.crossOrigin='anonymous';let done=0;const fin=v=>{if(!done){done=1;r(v)}};i.onload=()=>fin(i);i.onerror=()=>fin(null);setTimeout(()=>fin(null),6000);i.src=u});
+window.calPdf=async function(){const C=window._cal;const btn=$('#calpdf');if(!C)return;
+if(btn&&btn._file){return calPdfGive(btn._file)}
+if(btn){btn.disabled=true;btn.textContent='Preparo il PDF…'}
+try{await document.fonts?.ready;
+const W=1240,H=1754,M=80,G=28,CW=(W-2*M-G)/2,SERIF="'Fraunces',Georgia,serif",SANS=getComputedStyle(document.body).fontFamily||'system-ui,sans-serif';
+const GOLD='#b8893a',TX='#151311',MU='#6d665e',LINE='#e7dfd3';
+// copertine (senza bloccare se una non arriva)
+const src=(id,a,t)=>{const m=/src="([^"]+)"/.exec(coverImg(id,a,t,250));return m?m[1].replace(/&amp;/g,'&'):''};
+const items=C.giorni.flatMap(d=>C.per[d]);const urls=[...new Set(items.map(x=>x.k===0?src(x.r.id,x.a.name,x.r.t):x.k===2?src(x.id,x.v.a,x.v.t):'').filter(Boolean))];
+const IM={};await Promise.all(urls.map(async u=>{IM[u]=await loadImg(u)}));
+const ROW=86,HEAD=26,PADV=22;const hDay=d=>PADV*2+C.per[d].length*ROW-8;
+const pages=[];let cv,cx,col,y,yTop;
+const ell=(c,t,w)=>{if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);pages.push(cv);col=0;
+if(pages.length===1){cx.fillStyle=MU;cx.font=`800 22px ${SANS}`;cx.fillText('O U T',M,M+20);cx.fillStyle=GOLD;cx.font=`italic 700 54px ${SERIF}`;cx.fillText('Loud!',M+86,M+30);
+cx.fillStyle=TX;cx.font=`700 64px ${SERIF}`;cx.fillText('Calendario',M,M+110);cx.fillStyle=MU;cx.font=`400 26px ${SANS}`;
+cx.fillText(`${C.dd(C.t,{day:'numeric',month:'long'})} – ${C.dd(C.fine,{day:'numeric',month:'long',year:'numeric'})}${C.riep?' · '+C.riep:''}`,M,M+156);
+cx.font=`400 23px ${SANS}`;cx.fillText('🎵 Uscite    🎤 Concerti    ✓ Ci vado    💿 Anniversari dei tuoi CD    ★ Prioritari',M,M+200);
+cx.fillStyle='#e8d3a2';cx.fillRect(M,M+226,W-2*M,4);yTop=M+262}else yTop=M;y=yTop};
+const footer=(c,i,n)=>{c.fillStyle=MU;c.font=`400 21px ${SANS}`;c.textAlign='center';c.fillText(`OutLoud! · Stefano Fasolato 🖤💙 · pagina ${i} di ${n}`,W/2,H-46);c.textAlign='left'};
+newPage();
+for(const d of C.giorni){const h=hDay(d);if(y+h>H-M-40){if(col===0){col=1;y=yTop}else newPage()}
+const x0=M+col*(CW+G);const oggi=d===C.t;cx.fillStyle=oggi?'#fffaf0':'#fff';rr(cx,x0,y,CW,h,22);cx.fill();cx.strokeStyle=oggi?'#e2c27a':LINE;cx.lineWidth=2;cx.stroke();
+// data
+cx.textAlign='center';cx.fillStyle=MU;cx.font=`800 19px ${SANS}`;cx.fillText((oggi?'OGGI':C.dd(d,{weekday:'short'}).toUpperCase()),x0+50,y+PADV+18);
+cx.fillStyle=GOLD;cx.font=`700 54px ${SERIF}`;cx.fillText(String(+d.slice(8)),x0+50,y+PADV+72);cx.fillStyle=MU;cx.font=`600 19px ${SANS}`;cx.fillText(C.dd(d,{month:'short'}).toUpperCase(),x0+50,y+PADV+98);cx.textAlign='left';
+cx.fillStyle=LINE;cx.fillRect(x0+100,y+PADV-4,2,h-PADV*2+8);
+let ry=y+PADV;C.per[d].slice().sort((a,b)=>a.k-b.k).forEach((x,ix)=>{const xr=x0+118,cw=CW-118-20;
+if(ix){cx.fillStyle=LINE;cx.fillRect(xr,ry-6,cw,1.5)}
+let t1,t2a,t2b,badge,bcol,btx,img=null,icon='';
+if(x.k===0){t1=x.a.name+(x.a.prio?'  ★':'');t2a=x.tipo;t2b=x.r.t;badge='🎵 '+(x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta');bcol='#f6ecd6';btx='#9a6f22';img=IM[src(x.r.id,x.a.name,x.r.t)]}
+else if(x.k===1){const c=x.g;t1=c.artist+(c.prio?'  ★':'');t2a=c.city||'';t2b=[c.venue,c.time?'ore '+c.time:''].filter(Boolean).join(' · ');badge=x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'');bcol=x.go?'#efd59a':'#ece6fb';btx=x.go?'#3b2a0a':'#6a4fc2';icon='🎤'}
+else{t1=x.v.t;t2a=x.v.a||'';t2b='dalla tua mensola';badge='💿 Compie '+x.n+' anni';bcol='#e3f4ea';btx='#2b8a5b';img=IM[src(x.id,x.v.a,x.v.t)]}
+// copertina
+cx.save();rr(cx,xr,ry,66,66,10);cx.clip();if(img){cx.drawImage(img,xr,ry,66,66)}else{const g=cx.createLinearGradient(xr,ry,xr+66,ry+66);g.addColorStop(0,x.k===1&&x.go?'#f5dfa8':'#3b3355');g.addColorStop(1,x.k===1&&x.go?'#b98a3c':'#6b4c9a');cx.fillStyle=g;cx.fillRect(xr,ry,66,66);cx.font=`30px ${SANS}`;cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(icon||(x.k===2?'💿':'🎵'),xr+33,ry+44);cx.textAlign='left'}cx.restore();
+const tx=xr+82,tw=cw-82;cx.fillStyle=TX;cx.font=`700 25px ${SANS}`;cx.fillText(ell(cx,t1,tw),tx,ry+22);
+cx.font=`700 20px ${SANS}`;const a=t2a?t2a:'';const aw=a?cx.measureText(a).width:0;cx.fillText(ell(cx,a,tw),tx,ry+48);cx.fillStyle=MU;cx.font=`400 20px ${SANS}`;if(t2b)cx.fillText(ell(cx,(a?' · ':'')+t2b,Math.max(0,tw-aw)),tx+aw,ry+48);
+cx.font=`800 16px ${SANS}`;const bw=cx.measureText(badge).width+22;cx.fillStyle=bcol;rr(cx,tx,ry+56,bw,24,12);cx.fill();cx.fillStyle=btx;cx.fillText(badge,tx+11,ry+73);
+ry+=ROW});
+y+=h+18}
+pages.forEach((p,i)=>footer(p.getContext('2d'),i+1,pages.length));
+const jp=[];for(const p of pages){const u=p.toDataURL('image/jpeg',.9);const b=atob(u.split(',')[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);jp.push({w:W,h:H,jpg:a})}
+const blob=pdfFromJpegs(jp);const f=new File([blob],`OutLoud calendario ${C.t}.pdf`,{type:'application/pdf'});
+if(btn){btn.disabled=false;btn._file=f;btn.textContent='📄 Apri / salva il PDF'}
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!ios)calPdfGive(f);else toast('PDF pronto: tocca «Apri / salva il PDF»')}
+catch(e){logErr('PDF calendario: '+(e&&e.message||e));if(btn){btn.disabled=false;btn.textContent='📄 Crea il PDF'}toast('Non sono riuscito a creare il PDF')}};
+window.calPdfGive=async f=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'OutLoud! · Calendario'});return}}catch(e){if(e&&e.name==='AbortError')return}
+const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
+
 window.calStampa=()=>{document.body.classList.add('stampa');const imgs=[...document.querySelectorAll('.calsh img')];Promise.race([Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))),new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('stampa'),600)},80))};
 
 window.markAll=()=>{for(const k in S.seen)if(S.seen[k]==='new')S.seen[k]='old';save();render()};
@@ -1790,7 +1854,7 @@ app.innerHTML=`<a class="iconbtn back" href="#home">${I.back}</a><div style="pad
 <div class="field"><label>Last.fm (API key)</label><input id="lf" autocomplete="off" data-lpignore="true" value="${esc(S.settings.lf||'')}"></div><div class="field"><label>YouTube (chiave API di Google)</label><input id="yt" autocomplete="off" data-lpignore="true" value="${esc(S.settings.yt||'')}"></div>
 <button class="btn sm ghost" onclick="saveSet();toast('Salvato')">Salva</button></div>
 <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Sincronizzazione</h3><p class="small muted" style="line-height:1.5">Come per Visto!: i dati restano nel repository privato su GitHub e si allineano tra iPhone, iPad e PC.</p>
-<div class="field"><label>Utente GitHub</label><input id="ghu" name="ol-gh-user" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(K.ghUser)}"></div><div class="field"><label>Repository privato</label><input id="ghr" name="ol-gh-repo" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(K.ghRepo)}"></div><div class="field"><label>Token</label><input id="ght" type="password" name="ol-gh-token" autocomplete="new-password" data-lpignore="true" value="${esc(K.gh)}" placeholder="github_pat_…"></div>
+<div class="field"><label>Utente GitHub</label><input id="ghu" name="ol-gh-user" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(K.ghUser)}"></div><div class="field"><label>Repository privato</label><input id="ghr" name="ol-gh-repo" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(K.ghRepo)}"></div><div class="field"><label>Token</label><input id="ght" type="text" name="ol-gh-token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore style="-webkit-text-security:disc" value="${esc(K.gh)}" placeholder="github_pat_…"></div>
 <button class="btn sm" onclick="saveSet();doSync()">Salva e sincronizza</button></div>
 <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Notifiche e aspetto</h3>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">${!('PushManager'in window)?'<span class="pill">Apri OutLoud! dall\'icona sulla Home per le notifiche</span>':(perm==='granted'&&K.pushOn)?'<span class="pill">🔔 Attive anche ad app chiusa ✓</span> <button class="btn sm ghost" onclick="askNotif()">Riattiva</button>':'<button class="btn sm" onclick="askNotif()">🔔 Attiva le notifiche</button>'}</div><p class="small muted" style="line-height:1.5;margin:10px 0 0">Nuovi dischi, singoli e raccolte, e concerti in Italia: due controlli al giorno (verso le 8 e le 18), anche ad app chiusa. Per i gruppi prioritari una notifica per ogni uscita.</p><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -1807,7 +1871,7 @@ const{sha}=await ghGet();await ghPut(sha);toast(`Ripristinati ${Object.keys(S.ar
 window.saveHome=async()=>{const n=($('#hname')?.value||'').trim(),r=Math.max(5,Math.min(300,+($('#hrad')?.value)||50));S.settings.hrad=String(r);S.settings.sk=($('#skuser')?.value||'').trim();
 if(n&&n!==homeLoc().n){try{const j=await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${enc(n)}&count=1&language=it&countryCode=IT`)).json();const g=(j.results||[])[0];
 if(g){S.settings.hname=g.name;S.settings.hlat=String(g.latitude);S.settings.hlon=String(g.longitude);toast('Casa: '+g.name+(g.admin2?' ('+g.admin2+')':''))}else toast('Località non trovata: resto su '+homeLoc().n)}catch(e){toast('Non riesco a cercare la località adesso')}}save()};
-window.saveSet=()=>{S.settings.lf=($('#lf')?.value||'').trim();S.settings.yt=($('#yt')?.value||'').trim();{const v=$('#sp').value.trim();if(/^[0-9a-f]{32}$/i.test(v))S.settings.sp=v;else if(v&&v!==S.settings.sp)toast('Client ID di Spotify non valido: tengo quello di prima')}S.settings.tm=$('#tm').value.trim();K.ghUser=$('#ghu').value.trim()||OWNER_DEFAULT;K.ghRepo=$('#ghr').value.trim()||'outloud-dati';{const v=$('#ght').value.trim();if(!v||/^(github_pat_|ghp_|gho_|ghs_)/.test(v))K.gh=v;else toast('Token GitHub non valido: tengo quello di prima')}saveKeys();save(false,false)};
+window.saveSet=()=>{S.settings.lf=($('#lf')?.value||'').trim();S.settings.yt=($('#yt')?.value||'').trim();{const v=$('#sp').value.trim();if(/^[0-9a-f]{32}$/i.test(v))S.settings.sp=v;else if(v&&v!==S.settings.sp)toast('Client ID di Spotify non valido: tengo quello di prima')}S.settings.tm=$('#tm').value.trim();K.ghUser=$('#ghu').value.trim()||OWNER_DEFAULT;K.ghRepo=$('#ghr').value.trim()||'outloud-dati';{const v=$('#ght').value.trim();if(!v||/^(github_pat_|ghp_|gho_|ghs_)/.test(v))K.gh=v;else if(v!==K.gh)toast('Token GitHub non valido: tengo quello di prima')}saveKeys();save(false,false)};
 window.doSync=async()=>{if(!K.gh)return toast('Inserisci il token');try{const r=await syncNow();toast(r==='pulled'?'Dati scaricati da GitHub':r==='pushed'?'Dati salvati su GitHub':'Già allineato')}catch(e){toast('Errore: '+e.message)}};
 const VAPID='BP94QoFVHO0nUnKtTUGKI0nVdN95HYz9xjON5Cs-rGJEqscO7TQ32umJ4hRK_hClpVincDoO3zmeFq34pRWehJk';
 const devName=()=>/iPad/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':'computer';
