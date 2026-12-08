@@ -471,7 +471,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.41';
+const VER='2.42';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -557,11 +557,17 @@ if(!u&&a&&a.mbid){try{const D=await discography(a.mbid,false);const al=D.filter(
 await idb.set(key,{t:Date.now(),v:u,r:3});return u})().catch(()=>'')}
 function dzCover(artist,title){return cached('dzc2:'+artist+'|'+title,30*DAY,async()=>{const d=await dz('search/album?limit=5&q='+enc(`artist:"${artist}" album:"${title}"`));const L=(d&&d.data)||[];const m=L.find(a=>norm(a.title)===norm(title))||L[0];return dzImg(m&&m.cover_xl)}).catch(()=>'')}
 /* copertina da altre fonti, sempre con artista e titolo che coincidono: Apple Music, Spotify, poi Deezer con ricerca libera */
-const edNorm=t=>norm(baseTitle(String(t||'').replace(/\s*[-–:]\s*(single|ep)$/i,'')));
-function altCover(artist,title){return cached('altc:'+artist+'|'+title,7*DAY,async()=>{const A=norm(artist),T=edNorm(title);
-try{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+baseTitle(title))}&entity=album&limit=15&country=it`);const m=((r&&r.results)||[]).find(x=>norm(x.artistName)===A&&edNorm(x.collectionName)===T);if(m&&m.artworkUrl100)return m.artworkUrl100.replace(/\/\d+x\d+bb\./,'/600x600bb.')}catch(e){}
-try{const tok=await spToken();if(tok){const r=await fetch(`https://api.spotify.com/v1/search?type=album&limit=10&market=IT&q=${enc(`album:${baseTitle(title)} artist:${artist}`)}`,{headers:{Authorization:'Bearer '+tok}});if(r.ok){const j=await r.json();const m=(j.albums?.items||[]).find(x=>(x.artists||[]).some(a=>norm(a.name)===A)&&edNorm(x.name)===T);const u=m&&((m.images||[])[0]||{}).url;if(u)return u}}}catch(e){}
-try{const d=await dz('search/album?limit=10&q='+enc(artist+' '+baseTitle(title)));const m=((d&&d.data)||[]).find(x=>norm(x.artist?.name)===A&&edNorm(x.title)===T);const u=dzImg(m&&m.cover_xl);if(u)return u}catch(e){}
+const edNorm=t=>norm(baseTitle(String(t||'').replace(/\s*[-–:]?\s*\(?\b(single|ep)\)?$/i,'')));
+const artHas=(name,A)=>{const raw=String(name||'');return norm(raw)===A||raw.split(/\s+(?:and|e|feat\.?|ft\.?|with|x)\s+|\s*&\s*|\s*,\s*/i).some(p=>norm(p)===A)};
+const edTitle=t=>baseTitle(String(t||'').replace(/\s*[-–:]?\s*\(?\b(single|ep)\)?$/i,''));
+function guestsOf(artist,title){return cached('gst:'+artist+'|'+title,30*DAY,async()=>{const A=norm(artist),T=edNorm(title);
+try{const tok=await spToken();if(tok){const r=await fetch(`https://api.spotify.com/v1/search?type=album&limit=10&market=IT&q=${enc(`album:${edTitle(title)} artist:${artist}`)}`,{headers:{Authorization:'Bearer '+tok}});if(r.ok){const j=await r.json();const m=(j.albums?.items||[]).find(x=>(x.artists||[]).some(a=>norm(a.name)===A)&&edNorm(x.name)===T);if(m)return (m.artists||[]).map(a=>a.name).filter(n=>norm(n)!==A)}}}catch(e){}
+try{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+edTitle(title))}&entity=album&limit=15&country=it`);const m=((r&&r.results)||[]).find(x=>artHas(x.artistName,A)&&edNorm(x.collectionName)===T);if(m)return m.artistName.split(/\s*&\s*|\s*,\s*|\s+feat\.?\s+/i).filter(n=>n&&norm(n)!==A)}catch(e){}
+return []})}
+function altCover(artist,title){return cached('altc2:'+artist+'|'+title,7*DAY,async()=>{const A=norm(artist),T=edNorm(title);
+try{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+edTitle(title))}&entity=album&limit=15&country=it`);const m=((r&&r.results)||[]).find(x=>artHas(x.artistName,A)&&edNorm(x.collectionName)===T);if(m&&m.artworkUrl100)return m.artworkUrl100.replace(/\/\d+x\d+bb\./,'/600x600bb.')}catch(e){}
+try{const tok=await spToken();if(tok){const r=await fetch(`https://api.spotify.com/v1/search?type=album&limit=10&market=IT&q=${enc(`album:${edTitle(title)} artist:${artist}`)}`,{headers:{Authorization:'Bearer '+tok}});if(r.ok){const j=await r.json();const m=(j.albums?.items||[]).find(x=>(x.artists||[]).some(a=>norm(a.name)===A)&&edNorm(x.name)===T);const u=m&&((m.images||[])[0]||{}).url;if(u)return u}}}catch(e){}
+try{const d=await dz('search/album?limit=10&q='+enc(artist+' '+edTitle(title)));const m=((d&&d.data)||[]).find(x=>artHas(x.artist?.name||'',A)&&edNorm(x.title)===T);const u=dzImg(m&&m.cover_xl);if(u)return u}catch(e){}
 return ''}).catch(()=>'')}
 /* anteprime: i link di Deezer scadono dopo poche ore, quindi si tiene in memoria solo il numero del brano e il link si chiede ogni volta; se manca, Apple Music */
 function prevExpired(u){const m=/exp=(\d{9,})/.exec(u||'');return !!m&&+m[1]*1000<Date.now()+60000}
@@ -583,6 +589,7 @@ let covMiss;try{covMiss=JSON.parse(localStorage.getItem('ol-covmiss')||'{}')}cat
 function coverImg(id,artist,title,sz=250){const alt=covMap[id];if(alt==='-')return phHTML(title,artist);return `<img loading="lazy" src="${alt||caa(id,sz)}" data-id="${id}" data-a="${esc(artist)}" data-t="${esc(title)}" onerror="coverFail(this)" onload="wallAdd(this)" alt="">`}
 let wallT,wallL;try{wallL=JSON.parse(localStorage.getItem('ol-wall')||'[]')}catch(e){wallL=[]}
 window.wallAdd=function(el){const u=el.currentSrc||el.src;if(!u||u.startsWith('data:')||wallL.includes(u))return;wallL.unshift(u);if(wallL.length>140)wallL.length=140;clearTimeout(wallT);wallT=setTimeout(()=>{try{localStorage.setItem('ol-wall',JSON.stringify(wallL))}catch(e){}},1500)};
+try{if(!localStorage.getItem('ol-covfix2')){Object.keys(covMap).forEach(k=>{if(covMap[k]==='-')delete covMap[k]});saveCov();localStorage.setItem('ol-covfix2','1')}}catch(e){}
 window.coverFail=async function(el){const id=el.dataset.id;if(el.dataset.tried){if(id){covMap[id]='-';covMiss[id]=Date.now();saveCov()}el.outerHTML=phHTML(el.dataset.t,el.dataset.a);return}el.dataset.tried=1;el.style.visibility='hidden';el.onload=()=>{el.style.visibility='';wallAdd(el)};if(id&&covMap[id]){delete covMap[id];saveCov()}
 const u=(await altCover(el.dataset.a,el.dataset.t))||(await dzCover(el.dataset.a,el.dataset.t));if(u){el.src=u;if(id){covMap[id]=u;saveCov()}}else{if(id){covMap[id]='-';covMiss[id]=Date.now();saveCov()}el.outerHTML=phHTML(el.dataset.t,el.dataset.a)}};
 function avatar(name,cls='pic'){const id='p'+Math.random().toString(36).slice(2);artistPhoto(name).then(u=>{const e=document.getElementById(id);if(e)e.innerHTML=u?`<img src="${u}" alt="" loading="lazy" onload="wallAdd(this)" onerror="this.outerHTML=this.dataset.ph" data-ph="${esc(phHTML(name))}">`:phHTML(name)});return `<div class="${cls}" id="${id}">${phHTML(name)}</div>`}
@@ -1162,15 +1169,15 @@ app.innerHTML=`<div class="tintbg" id="tint"></div><a class="iconbtn back" href=
 <div class="cov" style="max-width:420px;width:100%;margin:0 auto;border-radius:14px">${coverImg(rgid,artist,rg.title,500)}</div>
 <div><div class="small" style="color:var(--gold);font-weight:700;letter-spacing:.12em;text-transform:uppercase">${typeOf(rg)} · ${rg['first-release-date']?rg['first-release-date'].slice(0,4):''}</div>
 <h1 style="font-size:32px;line-height:1.1;margin-top:6px">${esc(rg.title)}</h1>
-<a href="${aid?'#artista/'+aid:'#'}" style="display:block;font-size:17px;margin-top:6px;color:var(--mu)">${esc(artist)}</a>
+<a href="${aid?'#artista/'+aid:'#'}" style="display:block;font-size:17px;margin-top:6px;color:var(--mu)">${esc(artist)}</a><div id="guests" class="small muted" style="margin-top:3px;font-size:14.5px" hidden></div>
 <div style="margin-top:6px">${whenBadge(rg['first-release-date'])}</div>
 <div style="margin-top:12px">${genres.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px"><a class="btn sm" target="_blank" href="https://open.spotify.com/search/${enc(artist+' '+rg.title)}">Ascolta su Spotify</a>
 <button class="btn sm ghost" id="cdb" onclick="toggleCD()">${mine.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD'}</button><button class="btn sm ghost" id="qb" onclick="toggleQ()">${mine.q?'✓ Da ascoltare':'＋ Da ascoltare'}</button><button class="btn sm ghost shb" onclick='shareIt(${esc(JSON.stringify(rg.title+" – "+artist))},${esc(JSON.stringify("https://open.spotify.com/search/"+enc(artist+" "+rg.title)))})'>${I.share}Condividi</button></div></div></div>
+<div id="info"></div><div id="ed"></div><div class="sec"><h2>Tracce<span id="trkv" class="small" style="font-family:var(--sans);color:var(--gold);font-weight:600;margin-left:10px"></span></h2><span class="small muted">tocca ▶ per 30 secondi</span></div><div id="trk">${loading}</div>
 <div class="sec"><h2>Le mie note</h2></div>
-<textarea id="note" rows="3" placeholder="Un ricordo, un pensiero, il brano preferito…" style="margin-top:12px">${esc(mine.n||'')}</textarea>
-<div id="info"></div><div id="ed"></div><div class="sec"><h2>Tracce<span id="trkv" class="small" style="font-family:var(--sans);color:var(--gold);font-weight:600;margin-left:10px"></span></h2><span class="small muted">tocca ▶ per 30 secondi</span></div><div id="trk">${loading}</div>`;
-coverTint(app.querySelector('.cov img'));const drawStars=()=>{if(!$('#stars'))return;$('#stars').innerHTML=[1,2,3,4,5].map(i=>`<button class="${(S.albums[rgid]?.r||0)>=i?'on':''}" data-i="${i}">★</button>`).join('');$('#stars').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;setAlb(rgid,{r:(S.albums[rgid]?.r===i?0:i)},rg,artist,aid);drawStars()})};drawStars();
+<textarea id="note" rows="3" placeholder="Un ricordo, un pensiero, il brano preferito…" style="margin-top:12px">${esc(mine.n||'')}</textarea>`;
+coverTint(app.querySelector('.cov img'));guestsOf(artist.split(/\s*(?:&|,| e | feat\.? | with )\s*/i)[0],rg.title).then(G=>{const el=$('#guests');if(!el||!G.length)return;const all=norm(artist);G=G.filter(g=>!all.includes(norm(g)));if(!G.length)return;el.innerHTML='con '+G.map(g=>{const a=Object.values(S.artists).find(x=>norm(x.name)===norm(g));return a?`<a href="#artista/${a.mbid}" style="color:var(--gold)">${esc(g)}</a>`:`<b style="font-weight:600;color:var(--tx)">${esc(g)}</b>`}).join(', ');el.hidden=false}).catch(()=>{});const drawStars=()=>{if(!$('#stars'))return;$('#stars').innerHTML=[1,2,3,4,5].map(i=>`<button class="${(S.albums[rgid]?.r||0)>=i?'on':''}" data-i="${i}">★</button>`).join('');$('#stars').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;setAlb(rgid,{r:(S.albums[rgid]?.r===i?0:i)},rg,artist,aid);drawStars()})};drawStars();
 $('#note').onchange=e=>setAlb(rgid,{n:e.target.value.trim()},rg,artist,aid);
 window.toggleQ=()=>{const on=!S.albums[rgid]?.q;setAlb(rgid,{q:on?Date.now():0},rg,artist,aid);$('#qb').textContent=on?'✓ Da ascoltare':'＋ Da ascoltare';toast(on?'Aggiunto a «Da ascoltare»':'Tolto da «Da ascoltare»')};window.toggleCD=()=>{setAlb(rgid,{cd:!S.albums[rgid]?.cd},rg,artist,aid);$('#cdb').textContent=S.albums[rgid]?.cd?'✓ Ce l\'ho in CD':'Ce l\'ho in CD';toast(S.albums[rgid]?.cd?'Aggiunto alla tua mensola':'Tolto dalla mensola')};
 if(!rels.length){$('#trk').innerHTML='<div class="card muted">Elenco tracce non disponibile.</div>';return}
