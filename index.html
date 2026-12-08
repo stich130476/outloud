@@ -436,7 +436,7 @@ nav.bn a.nsearch.on{border-color:var(--gold);color:var(--tx)}}
 .shb{display:inline-flex;align-items:center;gap:6px}.shb svg{width:15px;height:15px}
 .snap{opacity:.9}
 /* azioni rapide: tieni premuto un disco */
-a.news{-webkit-touch-callout:none}
+a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 .qa{display:grid;gap:8px;margin-top:14px}.qa button,.qa a{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--card2);font-size:15px;text-align:left;color:var(--tx)}
 .qa svg{width:18px;height:18px;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){#app>*{animation:none!important}.tintbg{transition:none}}
@@ -470,7 +470,7 @@ a.news{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.30';
+const VER='2.31';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -686,9 +686,10 @@ return{lang,title,img:img?`https://commons.wikimedia.org/wiki/Special:FilePath/$
 
 function dzArtistId(name){return cached('dzid:'+name,30*DAY,async()=>{const d=await dz('search/artist?limit=6&q='+enc(name));const L=(d&&d.data)||[];const m=L.find(a=>norm(a.name)===norm(name))||L[0];return m?m.id:0}).catch(()=>0)}
 function similarArtists(name){return cached('dzsim:'+name,14*DAY,async()=>{const id=await dzArtistId(name);if(!id)return[];const d=await dz(`artist/${id}/related?limit=15`);return((d&&d.data)||[]).map(a=>({name:a.name,img:dzImg(a.picture_medium)}))}).catch(()=>[])}
-window.openAlbum=async function(name,album){toast('Apro '+album+'…');try{const clean=t=>norm(String(t).replace(/\s*[\(\[].*$/,'').replace(/\s+-\s+.*$/,''));
+window.findAlbum=async function(name,album){const clean=t=>norm(String(t).replace(/\s*[\(\[].*$/,'').replace(/\s+-\s+.*$/,''));
 const j=await mb(`release-group?query=${enc('releasegroup:"'+album.replace(/\s*[\(\[].*$/,'').replace(/"/g,'')+'" AND artist:"'+name.replace(/"/g,'')+'"')}&limit=10`);const L=(j['release-groups']||[]).filter(x=>norm((x['artist-credit']||[]).map(c=>c.name).join(' ')).includes(norm(name))||!name);
-const r=L.find(x=>norm(x.title)===norm(album))||L.find(x=>clean(x.title)===clean(album))||L[0];if(r)go('album/'+r.id);else openArtist(name)}catch(e){toast('Riprova tra un attimo')}};
+return L.find(x=>norm(x.title)===norm(album))||L.find(x=>clean(x.title)===clean(album))||L[0]||null};
+window.openAlbum=async function(name,album){toast('Apro '+album+'…');try{const r=await findAlbum(name,album);if(r)go('album/'+r.id);else openArtist(name)}catch(e){toast('Riprova tra un attimo')}};
 window.openArtist=async function(name){toast('Apro '+name+'…');try{const j=await mb(`artist?query=${enc('artist:"'+name+'"')}&limit=5`);const a=(j.artists||[]).find(x=>norm(x.name)===norm(name))||(j.artists||[])[0];if(a)go('artista/'+a.id);else toast('Artista non trovato')}catch(e){toast('Riprova tra un attimo')}};
 function dayHash(str){let h=0;for(const c of str)h=(h*131+c.charCodeAt(0))>>>0;return h}
 function weekKey(){const d=new Date();const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const dn=(t.getUTCDay()+6)%7;t.setUTCDate(t.getUTCDate()-dn+3);const y=t.getUTCFullYear();return y+'-'+Math.ceil(((t-Date.UTC(y,0,1))/DAY+1)/7)}
@@ -869,18 +870,23 @@ function coverTint(img){const el=$('#tint');if(!img||!el)return;const go=()=>{el
 for(let k=0;k<d.length;k+=4){const mx=Math.max(d[k],d[k+1],d[k+2]),mn=Math.min(d[k],d[k+1],d[k+2]);const w=1+(mx-mn)/40;if(mx<25)continue;r+=d[k]*w;g+=d[k+1]*w;b+=d[k+2]*w;n+=w}
 if(!n)return;r/=n;g/=n;b/=n;const m=Math.max(r,g,b);if(m<120){const f=120/Math.max(m,1);r*=f;g*=f;b*=f}el.style.setProperty('--tint',`${Math.round(r)} ${Math.round(g)} ${Math.round(b)}`);el.classList.add('on')}catch(e){}};i.src=img.currentSrc||img.src}catch(e){}};
 if(img.complete&&img.naturalWidth)go();else img.addEventListener('load',go,{once:true})}
-(function(){let tm=null,fired=false,sx=0,sy=0;const open=a=>{const id=(a.getAttribute('href')||'').split('/')[1];if(!id)return;const t=a.querySelector('.t')?.textContent||'',ar=(a.querySelector('.a')?.textContent||'').replace('★','').trim();
-const sh=sheet(`<div style="display:flex;gap:14px;align-items:center"><div class="cov" style="width:64px;flex:none">${coverImg(id,ar,t)}</div><div><div style="font-family:var(--serif);font-size:20px;line-height:1.15">${esc(t)}</div><div class="muted small" style="margin-top:3px">${esc(ar)}</div></div></div>
-<div class="qa"><a href="#album/${id}">${I.disc}Apri il disco</a><a target="_blank" href="https://open.spotify.com/search/${enc(ar+' '+t)}">${I.play}Ascolta su Spotify</a>${S.seen[id]==='new'?`<button data-q="seen">${I.check}Segna come visto</button>`:''}<button data-q="later">${I.plus}${S.albums[id]?.q?'Già in «Da ascoltare»':'Da ascoltare'}</button><button data-q="share">${I.share}Condividi</button></div>`);
+(function(){let tm=null,fired=false,sx=0,sy=0;const SEL='a[href^="#album/"],.dcard';const tgt=e=>{const a=e.target.closest&&e.target.closest(SEL);return a&&!a.closest('.sheet,.qrow')?a:null};
+const info=a=>{if(a.classList.contains('dcard'))return{id:'',t:a.querySelector('.dt')?.textContent.trim()||'',ar:a.querySelector('.da')?.textContent.trim()||''};const id=(a.getAttribute('href')||'').split('/')[1]||'';const al=S.albums[id];
+const t=al?.t||(a.querySelector('.t,b,[style*="serif"]')?.textContent||'').trim();const ar=al?.a||((a.querySelector('.a,span,.muted')?.textContent||'').split(' · ')[0]).replace('★','').trim();return{id,t,ar}};
+const open=a=>{const{id,t,ar}=info(a);if(!t)return;
+const im=a.querySelector('img')?.currentSrc||'';const sh=sheet(`<div style="display:flex;gap:14px;align-items:center"><div class="cov" style="width:64px;flex:none">${id?coverImg(id,ar,t):im?`<img src="${esc(im)}" alt="">`:phHTML(t)}</div><div><div style="font-family:var(--serif);font-size:20px;line-height:1.15">${esc(t)}</div><div class="muted small" style="margin-top:3px">${esc(ar)}</div></div></div>
+<div class="qa">${id?`<a href="#album/${id}">${I.disc}Apri il disco</a>`:`<button data-q="open">${I.disc}Apri il disco</button>`}<a target="_blank" href="https://open.spotify.com/search/${enc(ar+' '+t)}">${I.play}Ascolta su Spotify</a>${id&&S.seen[id]==='new'?`<button data-q="seen">${I.check}Segna come visto</button>`:''}<button data-q="later">${I.plus}${id&&S.albums[id]?.q?'Già in «Da ascoltare»':'Da ascoltare'}</button><button data-q="share">${I.share}Condividi</button></div>`);
 sh.querySelectorAll('.qa a').forEach(x=>x.addEventListener('click',()=>setTimeout(()=>sh.remove(),50)));
 sh.querySelector('[data-q="seen"]')?.addEventListener('click',()=>{S.seen[id]='old';save();sh.remove();render()});
-sh.querySelector('[data-q="later"]').addEventListener('click',()=>{if(!S.albums[id]?.q)setAlb(id,{q:Date.now()},{title:t},ar,'');sh.remove();toast('Aggiunto a «Da ascoltare»')});
+sh.querySelector('[data-q="open"]')?.addEventListener('click',()=>{sh.remove();openAlbum(ar,t)});
+sh.querySelector('[data-q="later"]').addEventListener('click',async()=>{sh.remove();let k=id,title=t,d='';if(!k){try{const r=await findAlbum(ar,t);if(!r)return toast('Disco non trovato');k=r.id;title=r.title;d=r['first-release-date']||''}catch(e){return toast('Riprova tra un attimo')}}
+if(!S.albums[k]?.q)setAlb(k,{q:Date.now()},{title,'first-release-date':d},ar,'');toast('Aggiunto a «Da ascoltare»');if(route().v==='collezione')render()});
 sh.querySelector('[data-q="share"]').addEventListener('click',()=>shareIt(t+' – '+ar,'https://open.spotify.com/search/'+enc(ar+' '+t)))};
-document.addEventListener('touchstart',e=>{const a=e.target.closest&&e.target.closest('a.news');if(!a)return;fired=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}open(a)},520)},{passive:true});
+document.addEventListener('touchstart',e=>{const a=tgt(e);if(!a)return;fired=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;clearTimeout(tm);tm=setTimeout(()=>{fired=true;try{navigator.vibrate&&navigator.vibrate(10)}catch(x){}open(a)},520)},{passive:true});
 document.addEventListener('touchmove',e=>{if(tm&&(Math.abs(e.touches[0].clientX-sx)>8||Math.abs(e.touches[0].clientY-sy)>8)){clearTimeout(tm);tm=null}},{passive:true});
 document.addEventListener('touchend',()=>{clearTimeout(tm);tm=null},{passive:true});
-document.addEventListener('click',e=>{if(fired&&e.target.closest&&e.target.closest('a.news')){e.preventDefault();e.stopPropagation();fired=false}},true);
-document.addEventListener('contextmenu',e=>{const a=e.target.closest&&e.target.closest('a.news');if(!a)return;e.preventDefault();if(!fired)open(a)})})();
+document.addEventListener('click',e=>{if(fired&&tgt(e)){e.preventDefault();e.stopPropagation();fired=false}},true);
+document.addEventListener('contextmenu',e=>{const a=tgt(e);if(!a)return;e.preventDefault();if(!fired)open(a)})})();
 
 
 /* ---------- 2.21: trascina in giù dall'alto per tornare alla pagina precedente ---------- */
