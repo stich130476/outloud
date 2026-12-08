@@ -551,7 +551,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.60';
+const VER='2.61';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1054,6 +1054,10 @@ async function calDati(){const t=today(),fine=new Date(Date.now()+55*DAY).toISOS
 const TIPO={Album:'Album',Single:'Singolo',EP:'EP'};
 for(const a of Object.values(S.artists)){let L=[];try{const c=await idb.get('disc:'+a.mbid);L=(c&&c.v)||[]}catch(e){}
 for(const r of L){if(!/^\d{4}-\d\d-\d\d$/.test(r.d||'')||r.cb||!TIPO[r.p]||(r.s||[]).some(x=>x!=='Compilation')||S.del?.['b:'+r.id])continue;add(r.d,{k:0,a,r,tipo:(r.s||[]).includes('Compilation')?'Raccolta':TIPO[r.p]})}}
+// 2.61: dischi annunciati su Deezer (in-arrivo.json, aggiornato dal server): MusicBrainz di solito non ha le date future
+const seenT=new Set(Object.values(per).flat().filter(x=>x.k===0).map(x=>x.a.mbid+'|'+norm(baseTitle(x.r.t))));
+try{const ia=await cached('inarrivo',30*60e3,()=>ghFile('in-arrivo.json'));for(const[mb,v]of Object.entries(ia?.a||{})){const a=S.artists[mb];if(!a)continue;
+for(const x of v.items||[]){const key=mb+'|'+norm(baseTitle(x.t));if(seenT.has(key))continue;seenT.add(key);add(x.d,{k:0,a,r:{id:'',t:x.t,img:x.img,dz:x.dz},tipo:x.k})}}}catch(e){}
 const G=goingList();G.forEach(g=>add(g.date,{k:2,g,go:true}));const gid=new Set(G.map(g=>g.id));let N=[];try{N=await nearConcerts()}catch(e){}N.forEach(c=>{if(!gid.has(c.id))add(c.date,{k:1,g:c})});
 Object.values(per).forEach(L=>L.sort((x,y)=>x.k-y.k||((y.a||y.g).prio?1:0)-((x.a||x.g).prio?1:0)));
 const giorni=Object.keys(per).sort();const all=giorni.flatMap(d=>per[d]);const n=k=>all.filter(x=>x.k===k).length;const pl=(n,a,b)=>n+' '+(n===1?a:b);
@@ -1067,7 +1071,7 @@ const mesi=[];for(let x=new Date(t.slice(0,7)+'-01T12:00');x.toISOString().slice
 return{t,fine,per,giorni,weeks,mesi,riep,dd}}
 const CALDOT=['cd-mus','cd-gig','cd-go'];
 function calRiga(x){const star=p=>p?'<b class="cal-star">★</b>':'';
-if(x.k===0){const{a,r}=x;return `<a class="cal-r" href="#album/${r.id}"><span class="cal-cov"><i>🎵</i>${coverImg(r.id,a.name,r.t).replace(/^.*class="ph[\s\S]*$/,'')}</span><div class="cal-x"><b>${esc(a.name)}${star(a.prio)}</b><span><em>${x.tipo}</em> · ${esc(r.t)}</span><i class="mus">🎵 ${x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta'}</i></div></a>`}
+if(x.k===0){const{a,r}=x;return `<a class="cal-r" href="${r.id?'#album/'+r.id:'#artista/'+a.mbid}"><span class="cal-cov"><i>🎵</i>${r.id?coverImg(r.id,a.name,r.t).replace(/^.*class="ph[\s\S]*$/,''):r.img?`<img src="${esc(r.img)}" alt="" loading="lazy" onerror="this.remove()">`:''}</span><div class="cal-x"><b>${esc(a.name)}${star(a.prio)}</b><span><em>${x.tipo}</em> · ${esc(r.t)}</span><i class="mus">🎵 ${x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta'}</i></div></a>`}
 const c=x.g;return `<a class="cal-r" href="${esc(c.url||'#concerti')}" target="_blank" rel="noopener"><span class="cal-cov gig"><i>🎤</i></span><div class="cal-x"><b>${esc(c.artist)}${star(c.prio)}</b><span><em>${esc(c.city||'')}</em>${c.venue?' · '+esc(c.venue):''}${c.time?' · ore '+esc(c.time):''}</span><i class="${x.go?'go':'gig'}">${x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'')}</i></div></a>`}
 window.calPag=async function(){const sh=sheet(`<div class="cal" id="calbox">${loading}</div>`);sh.classList.add('calsh');
 const C=await calDati();window._cal=C;const{t,fine,per,giorni,weeks,mesi,riep,dd}=C;
@@ -1106,8 +1110,8 @@ if(btn){btn.disabled=true;btn.textContent='Preparo il PDF…'}
 try{await document.fonts?.ready;
 const W=1240,H=1754,M=80,G=26,CW=(W-2*M-G)/2,SERIF="'Fraunces',Georgia,serif",SANS=getComputedStyle(document.body).fontFamily||'system-ui,sans-serif';
 const GOLD='#b8893a',STAR='#d9a441',TX='#151311',MU='#6d665e',LINE='#e7dfd3',DOT={0:'#d9a441',1:'#7457c9',2:'#3fbf7f'};
-const src=(id,a,t)=>{const m=/src="([^"]+)"/.exec(coverImg(id,a,t,250));return m?m[1].replace(/&amp;/g,'&'):''};
-const items=C.giorni.flatMap(d=>C.per[d]);const IM={};await Promise.all([...new Set(items.filter(x=>x.k===0).map(x=>src(x.r.id,x.a.name,x.r.t)).filter(Boolean))].map(async u=>{IM[u]=await loadImg(u)}));
+const src=(id,a,t,img)=>{if(!id)return img||'';const m=/src="([^"]+)"/.exec(coverImg(id,a,t,250));return m?m[1].replace(/&amp;/g,'&'):''};
+const items=C.giorni.flatMap(d=>C.per[d]);const IM={};await Promise.all([...new Set(items.filter(x=>x.k===0).map(x=>src(x.r.id,x.a.name,x.r.t,x.r.img)).filter(Boolean))].map(async u=>{IM[u]=await loadImg(u)}));
 const ROW=88,PADV=18;const hDay=d=>Math.max(132,PADV*2+C.per[d].length*ROW-10);
 const pages=[];let cx,yTop,y,colY;
 const ell=(c,t,w)=>{t=String(t||'');if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
@@ -1136,7 +1140,7 @@ cx.strokeStyle=LINE;cx.lineWidth=1.5;rr(cx,tx0,ty0,86,98,12);cx.stroke();cx.text
 cx.fillStyle=TX;cx.font=`700 44px ${SERIF}`;cx.fillText(String(+d.slice(8)),tx0+43,ty0+66);cx.fillStyle=oggi?GOLD:MU;cx.font=`700 13px ${SANS}`;cx.fillText((oggi?'OGGI':C.dd(d,{weekday:'long'}).toUpperCase()),tx0+43,ty0+88);cx.textAlign='left';
 let ry=y0+PADV;C.per[d].forEach((x,ix)=>{const xr=x0+118,cw=CW-118-18;if(ix){cx.fillStyle=LINE;cx.fillRect(xr,ry-8,cw,1.5)}
 let t1,t2a,t2b,badge,bcol,btx,img=null;
-let pr=false;if(x.k===0){t1=x.a.name;pr=!!x.a.prio;t2a=x.tipo;t2b=x.r.t;badge='🎵 '+(x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta');bcol='#f7ebd3';btx='#a8761c';img=IM[src(x.r.id,x.a.name,x.r.t)]}
+let pr=false;if(x.k===0){t1=x.a.name;pr=!!x.a.prio;t2a=x.tipo;t2b=x.r.t;badge='🎵 '+(x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta');bcol='#f7ebd3';btx='#a8761c';img=IM[src(x.r.id,x.a.name,x.r.t,x.r.img)]}
 else{const c=x.g;t1=c.artist;pr=!!c.prio;t2a=c.city||'';t2b=[c.venue,c.time?'ore '+c.time:''].filter(Boolean).join(' · ');badge=x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'');bcol=x.go?'#dcf3e6':'#ebe6f7';btx=x.go?'#22784e':'#7457c9'}
 cx.save();rr(cx,xr,ry,68,68,10);cx.clip();if(img)cx.drawImage(img,xr,ry,68,68);else{const gg=cx.createLinearGradient(xr,ry,xr+68,ry+68);gg.addColorStop(0,x.k===0?'#3a1d2e':'#2a2346');gg.addColorStop(1,x.k===0?'#6b2a3a':'#5a3b8c');cx.fillStyle=gg;cx.fillRect(xr,ry,68,68);cx.font=`30px ${SANS}`;cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(x.k===0?'🎵':'🎤',xr+34,ry+45);cx.textAlign='left'}cx.restore();
 const tx=xr+84,tw=cw-84;cx.fillStyle=TX;cx.font=`700 24px ${SANS}`;const t1e=ell(cx,t1,tw-(pr?30:0));cx.fillText(t1e,tx,ry+22);if(pr){const w1=cx.measureText(t1e).width;cx.fillStyle=STAR;cx.font=`700 20px ${SANS}`;cx.fillText('★',tx+w1+10,ry+21)}
