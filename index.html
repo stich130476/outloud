@@ -551,7 +551,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.62';
+const VER='2.63';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1670,7 +1670,8 @@ T.forEach(t=>{if(!t||!t.name||!t.uri)return;if(!(t.artists||[]).some(x=>x.id===s
 let k=plK(t.name);if(!k)return;if(!seen[k]&&k.length>=8){const nk=Object.keys(seen).find(x=>Math.abs(x.length-k.length)<=1&&lev1(x,k));if(nk)k=nk}const rm=PLRM.test(t.name)||PLRM.test(a.n);
 if(seen[k]){const o=seen[k];if(o.alt&&!soft){Object.assign(o,{t:bt||t.name,u:t.uri,al:a.n,ty:a.ty,d:a.d,img:a.img,dn:t.disc_number||1,tn:t.track_number||0,alt:false})}else if(rm&&(!o.rm||a.ds>o.rm)){o.u=t.uri;o.rm=a.ds;o.rmAl=a.n}return}
 const o={k,t:bt||t.name,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,al:a.n,ty:a.ty,d:a.d,img:a.img,dn:t.disc_number||1,tn:t.track_number||0,alt:soft||undefined};if(rm){o.rm=a.ds;o.rmAl=a.n}seen[k]=o;out.push(o)})}};
-const rel=srt(Object.values(byId).filter(a=>a&&a.id&&!PLALBAD.test(a.name)).map(mk));
+const LIVEN=new Set((MBall||[]).filter(r=>(r.s||[]).includes('Live')).map(r=>norm(plBase(r.t))).filter(x=>x.length>2&&!(MBall||[]).some(r=>!(r.s||[]).includes('Live')&&norm(plBase(r.t))===x))); /* 2.63: i live ufficiali restano fuori dalle playlist anche se il titolo non dice «live» */
+const rel=srt(Object.values(byId).filter(a=>a&&a.id&&!PLALBAD.test(a.name)&&!LIVEN.has(norm(plBase(a.name)))).map(mk));
 await take(rel,'Leggo i dischi…');
 /* controllo con MusicBrainz: cerca su Spotify solo i dischi e i singoli che non ha ancora trovato (al massimo 25 ricerche) */
 const miss=[];const near=(n,L)=>L.some(h=>h===n||(n.length>5&&h.length>5&&(h.startsWith(n)||n.startsWith(h))));
