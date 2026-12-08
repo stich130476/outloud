@@ -470,7 +470,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.33';
+const VER='2.34';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -562,7 +562,12 @@ try{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+b
 try{const tok=await spToken();if(tok){const r=await fetch(`https://api.spotify.com/v1/search?type=album&limit=10&market=IT&q=${enc(`album:${baseTitle(title)} artist:${artist}`)}`,{headers:{Authorization:'Bearer '+tok}});if(r.ok){const j=await r.json();const m=(j.albums?.items||[]).find(x=>(x.artists||[]).some(a=>norm(a.name)===A)&&edNorm(x.name)===T);const u=m&&((m.images||[])[0]||{}).url;if(u)return u}}}catch(e){}
 try{const d=await dz('search/album?limit=10&q='+enc(artist+' '+baseTitle(title)));const m=((d&&d.data)||[]).find(x=>norm(x.artist?.name)===A&&edNorm(x.title)===T);const u=dzImg(m&&m.cover_xl);if(u)return u}catch(e){}
 return ''}).catch(()=>'')}
-function dzPreview(artist,title){return cached('dzt:'+artist+'|'+title,30*DAY,async()=>{const d=await dz('search/track?limit=5&q='+enc(`artist:"${artist}" track:"${title}"`));const L=(d&&d.data)||[];const m=L.find(a=>norm(a.title)===norm(title))||L[0];return (m&&m.preview)||''}).catch(()=>'')}
+/* anteprime: i link di Deezer scadono dopo poche ore, quindi si tiene in memoria solo il numero del brano e il link si chiede ogni volta; se manca, Apple Music */
+function prevExpired(u){const m=/exp=(\d{9,})/.exec(u||'');return !!m&&+m[1]*1000<Date.now()+60000}
+async function dzPreview(artist,title){try{const id=await cached('dzt2:'+artist+'|'+title,30*DAY,async()=>{const d=await dz('search/track?limit=5&q='+enc(`artist:"${artist}" track:"${title}"`));const L=(d&&d.data)||[];const m=L.find(a=>norm(a.title)===norm(title))||L.find(a=>norm(a.title_short||'')===norm(title))||L[0];return m?m.id:0});
+if(!id)return '';const t=await dz('track/'+id);return (t&&t.preview)||''}catch(e){return ''}}
+function itPreview(artist,title){return cached('itp:'+artist+'|'+title,30*DAY,async()=>{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+title)}&entity=song&limit=10&country=it`);const L=((r&&r.results)||[]).filter(x=>norm(x.artistName).includes(norm(artist))||norm(artist).includes(norm(x.artistName)));
+const m=L.find(x=>norm(x.trackName)===norm(title))||L.find(x=>norm(x.trackName).startsWith(norm(title)))||L[0];return (m&&m.previewUrl)||''}).catch(()=>'')}
 
 /* ---------- copertine ---------- */
 function hue(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h}
@@ -783,8 +788,11 @@ const audio=new Audio();let playingBtn=null;
 audio.onended=()=>{if(playingBtn){playingBtn.classList.remove('on');playingBtn.innerHTML=I.play}playingBtn=null};
 window.playPrev=async function(btn){if(playingBtn===btn){audio.pause();btn.classList.remove('on');btn.innerHTML=I.play;playingBtn=null;return}
 if(playingBtn){playingBtn.classList.remove('on');playingBtn.innerHTML=I.play}playingBtn=btn;btn.innerHTML='<div class="spin"></div>';
-const u=btn.dataset.u||await dzPreview(btn.dataset.a,btn.dataset.t);if(playingBtn!==btn)return;if(!u){btn.innerHTML=I.play;playingBtn=null;toast('Anteprima non disponibile');return}
-audio.src=u;audio.play().catch(()=>{});btn.classList.add('on');btn.innerHTML=I.pause};
+if(!audio._unl){try{audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';audio.play().catch(()=>{})}catch(e){}audio._unl=1}
+const a=btn.dataset.a,t=btn.dataset.t;let u=btn.dataset.u;if(u&&/dzcdn|deezer/.test(u)&&(prevExpired(u)||!/exp=/.test(u)))u='';
+const fail=()=>{if(playingBtn!==btn)return;btn.innerHTML=I.play;btn.classList.remove('on');playingBtn=null;toast('Anteprima non disponibile')};
+const tryPlay=async L=>{for(const get of L){if(playingBtn!==btn)return true;const x=await get();if(!x||playingBtn!==btn)continue;audio.src=x;try{await audio.play();btn.classList.add('on');btn.innerHTML=I.pause;return true}catch(e){if(e&&e.name==='NotAllowedError'){btn.innerHTML=I.play;playingBtn=null;toast('Tocca di nuovo ▶ per ascoltare');return true}}}return false};
+const ok=await tryPlay([async()=>u,()=>dzPreview(a,t),()=>itPreview(a,t)]);if(!ok)fail()};
 
 /* ---------- UI helpers ---------- */
 function toast(m,ms=2200){const t=document.createElement('div');t.className='toast'+(ms>3000?' long':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},ms)}
