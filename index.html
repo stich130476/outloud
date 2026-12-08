@@ -470,7 +470,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.35';
+const VER='2.36';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -564,9 +564,9 @@ try{const d=await dz('search/album?limit=10&q='+enc(artist+' '+baseTitle(title))
 return ''}).catch(()=>'')}
 /* anteprime: i link di Deezer scadono dopo poche ore, quindi si tiene in memoria solo il numero del brano e il link si chiede ogni volta; se manca, Apple Music */
 function prevExpired(u){const m=/exp=(\d{9,})/.exec(u||'');return !!m&&+m[1]*1000<Date.now()+60000}
-async function dzPreview(artist,title){try{const id=await cached('dzt2:'+artist+'|'+title,30*DAY,async()=>{const d=await dz('search/track?limit=5&q='+enc(`artist:"${artist}" track:"${title}"`));const L=(d&&d.data)||[];const m=L.find(a=>norm(a.title)===norm(title))||L.find(a=>norm(a.title_short||'')===norm(title))||L[0];return m?m.id:0});
+async function dzPreview(artist,title){try{const id=await cached('dzt3:'+artist+'|'+title,30*DAY,async()=>{let d=await dz('search/track?limit=5&q='+enc(`artist:"${artist}" track:"${title}"`));if(!(d&&d.data&&d.data.length))d=await dz('search/track?limit=10&q='+enc(artist+' '+title));const L=((d&&d.data)||[]).filter(x=>!x.artist||norm(x.artist.name).includes(norm(artist))||norm(artist).includes(norm(x.artist.name)));const m=L.find(a=>norm(a.title)===norm(title))||L.find(a=>norm(a.title_short||'')===norm(title))||L[0];return m?m.id:0});
 if(!id)return '';const t=await dz('track/'+id);return (t&&t.preview)||''}catch(e){return ''}}
-function itPreview(artist,title){return cached('itp:'+artist+'|'+title,30*DAY,async()=>{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+title)}&entity=song&limit=10&country=it`);const L=((r&&r.results)||[]).filter(x=>norm(x.artistName).includes(norm(artist))||norm(artist).includes(norm(x.artistName)));
+function itPreview(artist,title){return cached('itp2:'+artist+'|'+title,30*DAY,async()=>{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(artist+' '+title)}&entity=song&limit=10&country=it`);const L=((r&&r.results)||[]).filter(x=>norm(x.artistName).includes(norm(artist))||norm(artist).includes(norm(x.artistName)));
 const m=L.find(x=>norm(x.trackName)===norm(title))||L.find(x=>norm(x.trackName).startsWith(norm(title)))||L[0];return (m&&m.previewUrl)||''}).catch(()=>'')}
 
 /* ---------- copertine ---------- */
@@ -791,8 +791,10 @@ if(playingBtn){playingBtn.classList.remove('on');playingBtn.innerHTML=I.play}pla
 if(!audio._unl){try{audio.src='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';audio.play().catch(()=>{})}catch(e){}audio._unl=1}
 const a=btn.dataset.a,t=btn.dataset.t;let u=btn.dataset.u;if(u&&/dzcdn|deezer/.test(u)&&(prevExpired(u)||!/exp=/.test(u)))u='';
 const fail=()=>{if(playingBtn!==btn)return;btn.innerHTML=I.play;btn.classList.remove('on');playingBtn=null;toast('Anteprima non disponibile')};
-const tryPlay=async L=>{for(const get of L){if(playingBtn!==btn)return true;const x=await get();if(!x||playingBtn!==btn)continue;audio.src=x;try{await audio.play();btn.classList.add('on');btn.innerHTML=I.pause;return true}catch(e){if(e&&e.name==='NotAllowedError'){btn.dataset.u=x;btn.innerHTML=I.play;playingBtn=null;toast('Pronta: tocca di nuovo ▶');return true}}}return false};
-const ok=await tryPlay([async()=>u,()=>dzPreview(a,t),()=>itPreview(a,t)]);if(!ok)fail()};
+const why=[];const tryPlay=async L=>{let k=0;for(const get of L){k++;if(playingBtn!==btn)return true;let x='';try{x=await get()}catch(e){why.push(k+':errore')}if(!x){why.push(k+':vuoto');continue}if(playingBtn!==btn)return true;audio.src=x;try{await audio.play();btn.classList.add('on');btn.innerHTML=I.pause;return true}catch(e){if(e&&e.name==='NotAllowedError'){btn.dataset.u=x;btn.innerHTML=I.play;playingBtn=null;toast('Pronta: tocca di nuovo ▶');return true}why.push(k+':'+((e&&e.name)||'play')+'@'+(x.split('/')[2]||''))}}return false};
+const ok=await tryPlay([async()=>u,()=>dzPreview(a,t),()=>itPreview(a,t)]);if(!ok){logErr(`Anteprima «${t}» di ${a}: ${why.join(' ')}`);fail()}};
+/* anteprime pronte in anticipo: sull'iPhone il suono parte solo se il link c'è già al momento del tocco */
+async function prefetchPrev(root){const B=[...(root||document).querySelectorAll('button.play:not([data-u])')].slice(0,20);for(const b of B){if(!b.isConnected)return;if(b.dataset.u)continue;try{const u=await dzPreview(b.dataset.a,b.dataset.t)||await itPreview(b.dataset.a,b.dataset.t);if(u&&!b.dataset.u)b.dataset.u=u}catch(e){}}}
 
 /* ---------- UI helpers ---------- */
 function toast(m,ms=2200){const t=document.createElement('div');t.className='toast'+(ms>3000?' long':'');t.textContent=m;document.body.appendChild(t);setTimeout(()=>{t.style.opacity=0;setTimeout(()=>t.remove(),300)},ms)}
@@ -1177,7 +1179,7 @@ const stdTitles=std?mbc(`release/${std.id}?inc=recordings`,30*DAY).then(r=>new S
 const loadRel=async relId=>{$('#trk').innerHTML=loading;let rel;try{rel=await mbc(`release/${relId}?inc=recordings+labels+artist-rels`,30*DAY)}catch(e){$('#trk').innerHTML='<div class="card muted">Elenco tracce non disponibile.</div>';return}if(!ok())return;
 const ST=std&&relId!==std.id?await stdTitles:null;if(!ok())return;{const ev=eds.find(e=>e.id===relId);const tv=$('#trkv');if(tv)tv.textContent=ev&&eds.length>1?ev.nm+' · '+ev.fm:''}
 const ms=x=>x?`${Math.floor(x/60000)}:${String(Math.round(x/1000)%60).padStart(2,'0')}`:'';let tot=0;const media=rel.media||[];
-$('#trk').innerHTML=media.map((m,mi)=>`${media.length>1?`<div class="dec">${esc(m.title||m.format||'Disco')} ${m.title?'':mi+1}</div>`:''}${(m.tracks||[]).map(t=>{tot+=t.length||0;const extra=ST&&!ST.has(norm(baseTitle(t.title)));return`<div class="trk"><span class="no">${esc(t.number)}</span><span class="tt">${esc(t.title)}${extra?' <span class="vextra">in più</span>':''}</span><span class="du">${ms(t.length)}</span><button class="play" data-a="${esc(artist)}" data-t="${esc(t.title)}" onclick="playPrev(this)">${I.play}</button>${spBtn(artist,t.title)}</div>`}).join('')}`).join('');
+$('#trk').innerHTML=media.map((m,mi)=>`${media.length>1?`<div class="dec">${esc(m.title||m.format||'Disco')} ${m.title?'':mi+1}</div>`:''}${(m.tracks||[]).map(t=>{tot+=t.length||0;const extra=ST&&!ST.has(norm(baseTitle(t.title)));return`<div class="trk"><span class="no">${esc(t.number)}</span><span class="tt">${esc(t.title)}${extra?' <span class="vextra">in più</span>':''}</span><span class="du">${ms(t.length)}</span><button class="play" data-a="${esc(artist)}" data-t="${esc(t.title)}" onclick="playPrev(this)">${I.play}</button>${spBtn(artist,t.title)}</div>`}).join('')}`).join('');setTimeout(()=>prefetchPrev($('#trk')),300);
 const labels=[...new Set((rel['label-info']||[]).map(l=>l.label?.name).filter(Boolean))];const prod=[...new Set((rel.relations||[]).filter(r=>r.type==='producer').map(r=>r.artist?.name))];
 const ntr=media.reduce((s,m)=>s+(m.tracks||[]).length,0);
 $('#info').innerHTML=`<div class="stats" style="margin-top:22px"><div class="stat"><b>${rg['first-release-date']?fmtDate(rg['first-release-date']).replace(/ \d{4}$/,'')||'—':'—'}</b><span>uscita ${rg['first-release-date']?.slice(0,4)||''}</span></div><div class="stat"><b>${ntr}</b><span>tracce${media.length>1?` · ${media.length} dischi`:''}</span></div>${tot?`<div class="stat"><b>${Math.round(tot/60000)}′</b><span>durata totale</span></div>`:''}${labels.length?`<div class="stat"><b style="font-size:16px;line-height:1.3">${esc(labels.slice(0,2).join(', '))}</b><span>etichetta</span></div>`:''}${prod.length?`<div class="stat"><b style="font-size:16px;line-height:1.3">${esc(prod.slice(0,2).join(', '))}</b><span>produzione</span></div>`:''}</div>`};
