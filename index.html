@@ -470,7 +470,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.32';
+const VER='2.33';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -586,14 +586,14 @@ function fmtDate(d){if(!d)return'data ignota';const p=d.split('-');if(p.length==
 const today=()=>new Date().toISOString().slice(0,10);
 function daysTo(d){if(!d||d.length<10)return null;return Math.round((new Date(d+'T00:00:00')-new Date(today()+'T00:00:00'))/DAY)}
 function whenBadge(d){const n=daysTo(d);if(n===null)return'';if(n>1)return`<span class="badge out">tra ${n} giorni</span>`;if(n===1)return'<span class="badge out">domani</span>';if(n===0)return'<span class="badge">esce oggi</span>';return''}
-function typeOf(rg){const p=rg['primary-type']||rg.p||'';const s=rg['secondary-types']||rg.s||[];if(s.includes('Compilation'))return'Raccolta';if(s.includes('Live'))return'Live';if(s.includes('Soundtrack'))return'Colonna sonora';if(s.includes('Remix'))return'Remix';if(s.includes('Demo'))return'Demo';return({Album:'Album',Single:'Singolo',EP:'EP'})[p]||'Altro'}
+function typeOf(rg){if(rg.cb)return'Collaborazione';const p=rg['primary-type']||rg.p||'';const s=rg['secondary-types']||rg.s||[];if(s.includes('Compilation'))return'Raccolta';if(s.includes('Live'))return'Live';if(s.includes('Soundtrack'))return'Colonna sonora';if(s.includes('Remix'))return'Remix';if(s.includes('Demo'))return'Demo';return({Album:'Album',Single:'Singolo',EP:'EP'})[p]||'Altro'}
 
 /* ---------- discografia ---------- */
 async function discography(mbid,hi=true,fresh=false){const key='disc:'+mbid;
-if(!fresh){const c=await idb.get(key);if(c&&Date.now()-c.t<5*DAY)return c.v}
-let out=[],off=0,tot=1;while(off<tot&&off<400){const j=await mb(`release-group?artist=${mbid}&limit=100&offset=${off}`,hi);tot=j['release-group-count']||0;
-for(const r of j['release-groups']||[])out.push({id:r.id,t:r.title,d:r['first-release-date']||'',p:r['primary-type']||'',s:r['secondary-types']||[]});off+=100}
-await idb.set(key,{t:Date.now(),v:out});return out}
+if(!fresh){const c=await idb.get(key);if(c&&Date.now()-c.t<5*DAY&&c.cb)return c.v}
+let out=[],off=0,tot=1;while(off<tot&&off<400){const j=await mb(`release-group?artist=${mbid}&inc=artist-credits&limit=100&offset=${off}`,hi);tot=j['release-group-count']||0;
+for(const r of j['release-groups']||[]){const ac=r['artist-credit']||[];const m=ac[0]&&ac[0].artist;out.push({id:r.id,t:r.title,d:r['first-release-date']||'',p:r['primary-type']||'',s:r['secondary-types']||[],cb:m&&m.id!==mbid?m.name:''})}off+=100}
+await idb.set(key,{t:Date.now(),v:out,cb:1});return out}
 
 /* ---------- controllo novità ---------- */
 let checking=null;
@@ -606,7 +606,7 @@ if(!a){try{const j=await mb(`artist?query=${enc('artist:"'+name+'"')}&limit=5`,f
 if(a)a.prio=true}save();if(route().v==='home'||route().v==='artisti')render()}
 async function loadDisco(){if(!K.gh)return false;try{const d=await ghFile('discografie.json');if(!d||!d.a)return false;if(d.at<=(K.discoAt||0))return true;
 const cutoff=new Date(Date.now()-75*DAY).toISOString().slice(0,10);const fresh=[];
-for(const [id,L] of Object.entries(d.a)){const v=L.map(([i,t,dd,p,sx])=>({id:i,t,d:dd,p,s:sx}));await idb.set('disc:'+id,{t:d.at,v});const a=S.artists[id];if(!a)continue;
+for(const [id,L] of Object.entries(d.a)){const v=L.map(([i,t,dd,p,sx,cb])=>({id:i,t,d:dd,p,s:sx,cb:cb||''}));await idb.set('disc:'+id,{t:d.at,v,cb:L.some(x=>x.length>5)?1:0});const a=S.artists[id];if(!a)continue;
 for(const r of v)if(r.d&&r.d>=cutoff&&!S.seen[r.id]){S.seen[r.id]=a.checked?'new':'old';if(a.checked)fresh.push(r)}a.checked=1}
 K.discoAt=d.at;saveKeys();S.lastCheck=Math.max(S.lastCheck||0,d.at);save();return true}catch(e){return false}}
 async function checkNews(force=false){if(checking)return checking;if(!force&&await loadDisco()){const miss=Object.keys(S.artists).filter(id=>!S.artists[id].checked);if(!miss.length){if(route().v==='home')render();return}}
@@ -1030,10 +1030,10 @@ function discoHTML(L){return `<div class="sec"><h2>Da scoprire oggi</h2><span cl
 const NOTSTUDIO=/\b(live|en vivo|dal vivo|in concert|unplugged|session|sessions|recordings|remaster(ed)?|deluxe|edition|anniversary|expanded|reissue|collection|best of|greatest|hits|anthology|essentials|b-sides|rarities|demos?|instrumentals?|karaoke|remix(es)?|mix|edit|version|acoustic|tribute|soundtrack|ost|commentary|bonus|box set)\b/i;
 function itAlbums(name){return cached('ital2:'+name,2*DAY,async()=>{const r=await jsonp(`https://itunes.apple.com/search?term=${enc(name)}&entity=album&attribute=artistTerm&limit=100&country=it`);
 return((r&&r.results)||[]).filter(x=>norm(x.artistName)===norm(name)).map(x=>{const raw=x.collectionName||'';const k=/ - Single$/i.test(raw)?'single':/ - EP$/i.test(raw)?'ep':'album';return{t:raw.replace(/ - (Single|EP)$/i,''),d:(x.releaseDate||'').slice(0,10),k,tracks:x.trackCount||0,aid:x.artistId,url:x.collectionViewUrl||''}})}).catch(()=>[])}
-function spReleases(name){return cached('spal2:'+name,2*DAY,async()=>{const tok=await spToken();if(!tok)throw 0;const H={Authorization:'Bearer '+tok};
+function spReleases(name){return cached('spal3:'+name,2*DAY,async()=>{const tok=await spToken();if(!tok)throw 0;const H={Authorization:'Bearer '+tok};
 let id=Object.values(S.artists).find(a=>norm(a.name)===norm(name))?.spotifyId;if(!id){const r=await fetch(`https://api.spotify.com/v1/search?type=artist&limit=5&q=${enc(name)}`,{headers:H});if(!r.ok)throw 0;const j=await r.json();id=(j.artists?.items||[]).find(a=>norm(a.name)===norm(name))?.id;if(!id)return[]}
 const out=[];let u=`https://api.spotify.com/v1/artists/${id}/albums?include_groups=album,single,compilation&market=IT&limit=50`;let n=0;
-while(u&&n<4){const r=await fetch(u,{headers:H});if(!r.ok)break;const j=await r.json();(j.items||[]).forEach(x=>out.push({t:x.name,d:(x.release_date||'').length===4?x.release_date+'-01-01':x.release_date||'',k:x.album_type==='compilation'?'album':x.album_type==='single'?(x.total_tracks>3?'ep':'single'):'album',src:'sp',url:x.external_urls?.spotify||''}));u=j.next;n++}
+while(u&&n<4){const r=await fetch(u,{headers:H});if(!r.ok)break;const j=await r.json();(j.items||[]).filter(x=>!x.artists||!x.artists[0]||x.artists[0].id===id).forEach(x=>out.push({t:x.name,d:(x.release_date||'').length===4?x.release_date+'-01-01':x.release_date||'',k:x.album_type==='compilation'?'album':x.album_type==='single'?(x.total_tracks>3?'ep':'single'):'album',src:'sp',url:x.external_urls?.spotify||''}));u=j.next;n++}
 return out}).catch(()=>[])}
 async function releaseCheck(name,disc,mb){let [D,A,P]=await Promise.all([dzReleases(name),itAlbums(name),spReleases(name)]);const t=today();
 const mbAny={};disc.forEach(r=>{const k=norm(baseTitle(r.t));if(!mbAny[k]||r.d<mbAny[k].d)mbAny[k]=r});
@@ -1096,7 +1096,7 @@ if(qid)wikiInfo(qid).then(w=>{const e=$('#bbio');if(!e)return;const txt=(w.text|
 if(S.settings.tm)concertsFor(a.name).then(cs=>{const e=$('#bgig');if(!e)return;const it=cs.filter(c=>c.cc==='IT'&&c.date>=t);const all=cs.filter(c=>c.date>=t);
 e.className='';e.innerHTML=it.length?`<b style="font-weight:600">${esc(it[0].city)}</b> <span class="muted">· ${fmtDate(it[0].date)}${it.length>1?` · e altre ${it.length-1} date in Italia`:''}</span>`:all.length?`<span class="muted">Nessuna data in Italia · ${all.length} all'estero</span>`:'<span class="muted">Nessun concerto annunciato</span>'})}
 function discHTML(disc,artist){if(!disc.length)return'<div class="card muted">Discografia non disponibile.</div>';
-const groups=['Album','EP','Singolo','Live','Raccolta','Colonna sonora','Remix','Demo','Altro'];const by={};disc.forEach(r=>(by[typeOf(r)]=by[typeOf(r)]||[]).push(r));
+const groups=['Album','EP','Singolo','Collaborazione','Live','Raccolta','Colonna sonora','Remix','Demo','Altro'];const by={};disc.forEach(r=>(by[typeOf(r)]=by[typeOf(r)]||[]).push(r));
 const present=groups.filter(g=>by[g]);if(disc.length)present.push('Tutta');by['Tutta']=disc;const id='dd'+Math.random().toString(36).slice(2);
 setTimeout(()=>{const box=document.getElementById(id);if(!box)return;const show=g=>{box.querySelector('.tabs').innerHTML=present.map(x=>`<button class="tab ${x===g?'on':''}" data-g="${x}">${tabName(x)} <span class="muted">${by[x].length}</span></button>`).join('');
 box.querySelectorAll('.tab').forEach(b=>b.onclick=()=>show(b.dataset.g));const L=by[g].slice().sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));let html='',dec;
@@ -1104,7 +1104,7 @@ for(const r of L){const dd=r.d?Math.floor(+r.d.slice(0,4)/10)*10:null;if(dd!==de
 const mine=S.albums[r.id];html+=`<a href="#album/${r.id}"><div class="cov">${coverImg(r.id,artist,r.t)}${mine?.cd?'<span class="badge" style="position:absolute;top:8px;right:8px">CD</span>':''}</div><div class="t">${esc(r.t)}</div><div class="y">${r.d?r.d.slice(0,4):'—'}${g==='Tutta'?' · '+typeOf(r):''}${mine?.r?' · '+'★'.repeat(mine.r):''}${whenBadge(r.d)?' · '+whenBadge(r.d):''}</div></a>`}
 box.querySelector('.body').innerHTML=html+'</div>'};show(present[0])},0);
 return `<div id="${id}"><div class="tabs"></div><div class="body"></div></div>`}
-function tabName(x){return({Album:'Album ufficiali',Singolo:'Singoli',Raccolta:'Raccolte','Colonna sonora':'Colonne sonore',Tutta:'Tutta la discografia'})[x]||x}
+function tabName(x){return({Album:'Album ufficiali',Singolo:'Singoli',Raccolta:'Raccolte',Collaborazione:'Collaborazioni','Colonna sonora':'Colonne sonore',Tutta:'Tutta la discografia'})[x]||x}
 function decName(d){return 'Anni '+(d>=2000?d:String(d).slice(-2))}
 function membersHTML(rels,by,ey){const now=new Date().getFullYear();const M={};
 for(const r of rels){const n=r.artist.name;(M[n]=M[n]||{id:r.artist.id,name:n,segs:[],attrs:new Set()});const s=parseInt(r.begin)||by||null;const e=r.end?parseInt(r.end):(r.ended?null:ey||now);M[n].segs.push([s,e,!r.ended&&!r.end&&!ey]);(r.attributes||[]).forEach(x=>M[n].attrs.add(x))}
@@ -1198,7 +1198,7 @@ let searchId=0;
 async function doSearch(){const R=$('#res');if(!R)return;const id=++searchId;if(sq.length<2){R.innerHTML=`<div class="empty small">Cerca per nome dell'artista, titolo dell'album o del brano.<br>Tocca ☆ per aggiungere un artista ai preferiti.</div>`;return}
 R.innerHTML=loading;try{const j=await mbc(`${sk}?query=${enc(sq)}&limit=${sk==='release-group'?60:25}`,DAY);if(id!==searchId)return;
 if(sk==='artist'){const L=(j.artists||[]).filter(a=>a.score>=50);R.innerHTML=L.map(a=>`<div class="li"><a href="#artista/${a.id}" class="row" style="flex:1;min-width:0">${avatar(a.name,'th r')}<div class="tx"><b>${esc(a.name)}</b><span>${esc([a.type==='Group'?'Gruppo':a.type==='Person'?'Artista':'',a.area?.name||a.country,a.disambiguation,a['life-span']?.begin?.slice(0,4)].filter(Boolean).join(' · '))}</span></div></a><button class="iconbtn" style="color:var(--gold)" onclick="toggleFav('${a.id}',${esc(JSON.stringify(a.name))});this.innerHTML=S.artists['${a.id}']?I.starF:I.starO">${S.artists[a.id]?I.starF:I.starO}</button></div>`).join('')||'<div class="empty">Nessun risultato.</div>'}
-else if(sk==='release-group'){const L=(j['release-groups']||[]).filter(r=>r.score>=60);const order=['Album','EP','Singolo','Live','Raccolta','Colonna sonora','Remix','Demo','Altro'];const G={};L.forEach(r=>(G[typeOf(r)]=G[typeOf(r)]||[]).push(r));
+else if(sk==='release-group'){const L=(j['release-groups']||[]).filter(r=>r.score>=60);const order=['Album','EP','Singolo','Collaborazione','Live','Raccolta','Colonna sonora','Remix','Demo','Altro'];const G={};L.forEach(r=>(G[typeOf(r)]=G[typeOf(r)]||[]).push(r));
 R.innerHTML=order.filter(k=>G[k]).map(k=>`<div class="dec">${tabName(k)} <span class="muted small">${G[k].length}</span></div>`+G[k].sort((a,b)=>(a['first-release-date']||'9999').localeCompare(b['first-release-date']||'9999')).map(r=>{const ar=(r['artist-credit']||[]).map(c=>c.name+(c.joinphrase||'')).join('');const y=(r['first-release-date']||'').slice(0,4);return`<a class="li" href="#album/${r.id}"><div class="th">${coverImg(r.id,ar,r.title)}</div><div class="tx"><b>${esc(r.title)}</b><span>${esc(ar)}</span></div><span style="font-family:var(--serif);font-size:18px;color:var(--gold)">${y||'—'}</span></a>`}).join('')).join('')||'<div class="empty">Nessun risultato.</div>'}
 else{const L=j.recordings||[];R.innerHTML=L.map(r=>{const ar=(r['artist-credit']||[]).map(c=>c.name+(c.joinphrase||'')).join('');const rel=(r.releases||[]).find(x=>x['release-group']?.['primary-type']==='Album')||(r.releases||[])[0];const rgid=rel?.['release-group']?.id;
 return`<div class="li">${rgid?`<a class="th" href="#album/${rgid}">${coverImg(rgid,ar,rel['release-group'].title||rel.title)}</a>`:`<div class="th">${phHTML(r.title)}</div>`}<div class="tx"><b>${esc(r.title)}</b><span>${esc(ar)}${rel?' · '+esc(rel.title):''}${r['first-release-date']?' · '+r['first-release-date'].slice(0,4):''}</span></div><button class="play" data-a="${esc(ar)}" data-t="${esc(r.title)}" onclick="playPrev(this)">${I.play}</button>${spBtn(ar,r.title)}</div>`}).join('')||'<div class="empty">Nessun risultato.</div>'}}
