@@ -463,55 +463,82 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 .qmini .qc{display:flex}.qmini .qc>*{width:42px;height:42px;border-radius:7px;overflow:hidden;margin-left:-12px;box-shadow:0 0 0 2px var(--card)}.qmini .qc>*:first-child{margin-left:0}.qmini .qc img{width:100%;height:100%;object-fit:cover}
 .plart{display:inline-block;color:inherit;text-decoration:none}.plart:hover h1{color:var(--gold)}
 
-/* ---------- 2.50: CALENDARIO (pagina da leggere, stampare o salvare in PDF), gemello di quello di Visto! ---------- */
-.cal-hero{padding-bottom:6px}
-.cal-logo{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}.cal-logo .lo-out{font:800 11px var(--sans);letter-spacing:.32em;color:var(--mu)}.cal-logo .lo-loud{font:italic 700 26px var(--serif);background:linear-gradient(100deg,#f5dfa8,#d6b36a 50%,#a8792f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.cal-hero h1{font-size:30px;margin:2px 0 4px}
-.cal-sub{font-size:13.5px;color:var(--mu)}
-.cal-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12.5px;color:var(--mu)}
+/* ---------- 2.60: CALENDARIO USCITE MUSICALI (modello: Calendario di Visto! 2.99) ---------- */
+.calsh .in{max-width:1080px}
+.cal-hero{padding-bottom:4px}
+.cal-logo{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}.cal-logo .lo-out{font:800 11px var(--sans);letter-spacing:.32em;color:var(--mu)}.cal-logo .lo-loud{font:italic 700 28px var(--serif);background:linear-gradient(100deg,#f5dfa8,#d6b36a 50%,#a8792f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cal-hero h1{font-size:32px;margin:2px 0 4px;line-height:1.05}
+.cal-sub{font-size:14px;color:var(--mu)}
+.cal-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12.5px;color:var(--mu)}
+.cal-leg span{display:inline-flex;align-items:center;gap:6px}
+.cd{display:inline-block;width:8px;height:8px;border-radius:50%}.cd-mus{background:#d9a441}.cd-gig{background:#7457c9}.cd-go{background:#3fbf7f}
+.cal-star{color:#d9a441;margin-left:5px;font-size:12px}
 .cal-az{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 4px}
-.cal-l{display:grid;gap:12px;margin-top:14px}
-@media(min-width:900px){.cal-l{display:block;columns:2;column-gap:14px}.cal-l>.cal-g{margin-bottom:14px}}
-.cal-g{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px 12px 10px;break-inside:avoid;page-break-inside:avoid}
+.cal-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0 6px}
+.cal-m{border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 12px 10px}
+.cal-m h3{margin:0 0 8px 4px;font:700 17px var(--serif);text-transform:capitalize;display:flex;align-items:baseline;gap:6px}
+.cal-m h3 small{font:500 12px var(--sans);color:var(--mu)}
+.cal-mg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.cal-mg em{font-style:normal;font-size:10px;font-weight:800;color:var(--mu);padding-bottom:4px;letter-spacing:.4px}
+.cal-mg span,.cal-mg button{position:relative;height:32px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;font-size:13px;border-radius:9px;border:0;background:none;color:var(--tx);font-family:inherit}
+.cal-mg span.fuori{opacity:.3}
+.cal-mg button{cursor:pointer;font-weight:800;background:rgba(217,164,65,.12)}
+.cal-mg button:hover{background:rgba(214,179,106,.26)}
+.cal-mg .oggi{box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold);font-weight:800}
+.cal-mg i{display:flex;gap:2px;margin-top:3px}.cal-mg i b{display:block;width:5px;height:5px;border-radius:50%}
+.cal-w{margin-top:24px}
+.cal-wh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;font:700 22px var(--serif)}
+.cal-wh small{font:500 12.5px var(--sans);color:var(--mu)}
+.cal-l{display:grid;gap:12px}
+@media(min-width:700px){.cal-l{display:block;columns:2;column-gap:14px}.cal-l>.cal-g{margin-bottom:14px}}
+.cal-g{display:grid;grid-template-columns:66px minmax(0,1fr);gap:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:12px 14px 12px 12px;break-inside:avoid;page-break-inside:avoid;-webkit-column-break-inside:avoid;scroll-margin-top:80px}
 .cal-g.oggi{border-color:rgba(214,179,106,.6);background:linear-gradient(135deg,rgba(214,179,106,.12),transparent 60%),var(--card)}
-.cal-d{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-right:1px solid var(--line);line-height:1.05}
-.cal-d b{font-size:10.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--mu);font-weight:800}
-.cal-d span{font:700 30px var(--serif);margin:3px 0 1px;color:var(--gold)}
-.cal-d small{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
-.cal-g.oggi .cal-d b{color:var(--gold)}
+.cal-g.lampo{animation:calLampo 1.4s ease}
+@keyframes calLampo{0%,40%{box-shadow:0 0 0 3px rgba(214,179,106,.8)}100%{box-shadow:0 0 0 0 rgba(214,179,106,0)}}
+/* la data come un calendario da tavolo */
+.cal-d{align-self:start;width:66px;border-radius:12px;overflow:hidden;text-align:center;background:var(--bg2);box-shadow:0 4px 12px rgba(0,0,0,.18),inset 0 0 0 1px var(--line)}
+.cal-d b{display:block;padding:4px 0 3px;font:800 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#1a130a;background:linear-gradient(120deg,#f5dfa8,#d6b36a 55%,#b98a3c)}
+.cal-d span{display:block;font:700 34px var(--serif);line-height:1;margin:6px 0 2px;color:var(--tx)}
+.cal-d small{display:block;font:700 10.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);padding-bottom:6px}
+.cal-g.oggi .cal-d small{color:var(--gold)}
 .cal-e{min-width:0;display:flex;flex-direction:column}
-.cal-r{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);min-width:0;color:inherit;text-decoration:none}
+.cal-r{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);min-width:0;color:inherit;text-decoration:none}
 .cal-r:first-child{border-top:0;padding-top:2px}
-.cal-cov{position:relative;width:50px;height:50px;flex:none;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#2a2346,#5a3b8c);box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.cal-cov{position:relative;width:54px;height:54px;flex:none;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#3a1d2e,#6b2a3a);box-shadow:0 3px 8px rgba(0,0,0,.2)}
 .cal-cov img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.cal-cov .ph{position:absolute;inset:0}.cal-cov i{font-style:normal;font-size:20px}
-.cal-cov.gig{background:linear-gradient(135deg,#2a2346,#5a3b8c)}.cal-cov.go{background:linear-gradient(135deg,#f5dfa8,#b98a3c)}
+.cal-cov .ph{position:absolute;inset:0}.cal-cov i{font-style:normal;font-size:22px}
+.cal-cov.gig{background:linear-gradient(135deg,#2a2346,#5a3b8c)}
 .cal-x{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
-.cal-x b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cal-x span{font-size:12.5px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-x b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-x span{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cal-x em{font-style:normal;font-weight:700;color:var(--tx)}
 .cal-x>i{align-self:flex-start;margin-top:3px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
-.cal-x>i.mus{background:rgba(214,179,106,.18);color:#b8893a}.cal-x>i.gig{background:rgba(120,90,200,.16);color:#8b6fe0}
-.cal-x>i.go{background:linear-gradient(120deg,#fff1c9,#e2bb6a);color:#1a130a}.cal-x>i.ann{background:rgba(63,191,127,.15);color:#2f9f69}
-.cal-star{color:var(--gold);margin-left:5px;font-size:12px}
-.cal-fine{margin:16px 0 0;text-align:center;font-size:13px;color:var(--mu);font-style:italic}
-.cal-firma{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin:22px 0 4px;font-size:12.5px;color:var(--mu)}.cal-firma small{width:100%;text-align:center;font-size:11px;opacity:.8}
+.cal-x>i.mus{background:rgba(217,164,65,.18);color:#a8761c}.cal-x>i.gig{background:rgba(120,90,200,.16);color:#7457c9}.cal-x>i.go{background:rgba(63,191,127,.16);color:#2f9f69}
+.cal-fine{margin:18px 0 0;text-align:center;font-size:13px;color:var(--mu);font-style:italic}
+.cal-firma{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin:24px 0 4px;font-size:13px;color:var(--mu)}.cal-firma small{width:100%;text-align:center;font-size:11px;opacity:.8}
+@media(max-width:699px){.cal-mini{grid-template-columns:1fr 1fr;gap:8px}.cal-m{padding:9px 6px 6px}.cal-mg span,.cal-mg button{height:27px;font-size:11.5px;padding-top:3px}.cal-m h3{font-size:15px}.cal-hero h1{font-size:28px}}
 @media print{
- @page{margin:12mm}
+ @page{size:A4;margin:12mm}
  body.stampa{background:#fff!important}
  body.stampa>*:not(.sheet.calsh){display:none!important}
  body.stampa .sheet.calsh{position:static!important;display:block!important;background:#fff!important;backdrop-filter:none!important;animation:none!important}
- body.stampa,body.stampa html{border:0!important;padding:0!important;margin:0!important}
- body.stampa .sheet.calsh .in{border:0!important;outline:0!important;max-width:none!important;width:auto!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:#fff!important;color:#111!important;padding:0!important;animation:none!important;border-radius:0!important}
+ body.stampa .sheet.calsh .in{border:0!important;max-width:none!important;width:auto!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:#fff!important;color:#111!important;padding:0!important;animation:none!important;border-radius:0!important}
  body.stampa .sheet.calsh .in:before,body.stampa .sheet.calsh .x,body.stampa .cal-az{display:none!important}
- body.stampa .cal-hero{border-bottom:2px solid #e8d3a2;padding-bottom:10px;margin-bottom:4px}
+ body.stampa .cal-hero{border-bottom:2px solid #e8d3a2;padding-bottom:10px}
+ body.stampa .cal-mini{grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+ body.stampa .cal-m{background:#fff;border:1px solid #e4dcd2;padding:8px}
+ body.stampa .cal-mg span,body.stampa .cal-mg button{height:22px;font-size:10.5px;padding-top:2px;color:#111}
+ body.stampa .cal-mg button{background:#fbf3e2}
+ body.stampa .cal-w{margin-top:12px}
+ body.stampa .cal-wh{font-size:16px;margin-bottom:6px;break-after:avoid;page-break-after:avoid;color:#111}
  body.stampa .cal-l{display:block!important;columns:2;column-gap:9px}
  body.stampa .cal-l>.cal-g{margin-bottom:9px}
  body.stampa .cal-g{background:#fff!important;border:1px solid #e4dcd2;box-shadow:none}
  body.stampa .cal-g.oggi{background:#fffaf0!important}
- body.stampa .cal-x b,body.stampa .cal-x em,body.stampa h1{color:#111!important}
- body.stampa .cal-x span,body.stampa .cal-d b,body.stampa .cal-d small,body.stampa .cal-sub,body.stampa .cal-leg,body.stampa .cal-firma,body.stampa .cal-fine{color:#666!important}
- body.stampa .cal-d span,body.stampa .cal-star{color:#b8893a!important}
+ body.stampa .cal-d{background:#fff;box-shadow:inset 0 0 0 1px #e4dcd2}
+ body.stampa .cal-star{color:#d9a441!important}
+ body.stampa .cal-d span,body.stampa .cal-x b,body.stampa .cal-x em,body.stampa h1,body.stampa .cal-m h3{color:#111!important}
+ body.stampa .cal-x span,body.stampa .cal-d small,body.stampa .cal-sub,body.stampa .cal-leg,body.stampa .cal-firma,body.stampa .cal-fine,body.stampa .cal-wh small{color:#666!important}
  body.stampa .cal-logo .lo-loud{background:none!important;-webkit-text-fill-color:#b8893a;color:#b8893a!important}
  body.stampa *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -524,7 +551,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.51';
+const VER='2.60';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -889,7 +916,7 @@ fillCovers(sh);sh.querySelectorAll('a.news').forEach(a=>a.addEventListener('clic
 /* ---------- HOME ---------- */
 async function vHome(app,_,ok){const d=new Date();const dstr=d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long'});
 const n=Object.keys(S.artists).length;if(!sessionStorage.getItem('ol-visit')){sessionStorage.setItem('ol-visit',1);K.prevVisit=K.lastVisit||0;K.lastVisit=Date.now();saveKeys()}
-app.innerHTML=`<div class="top"><div><div class="brandrow"><div class="logo brand"><span class="lo-out">OUT</span><span class="lo-loud">Loud!</span></div>${eqHTML(4,"mini")}</div><div class="sub">${esc(dstr)}</div></div><div class="row"><button class="iconbtn" onclick="calPag()" title="Calendario uscite e concerti">${I.cal}</button><button class="iconbtn" onclick="checkNews(true)" title="Aggiorna">${I.refresh}</button><a class="iconbtn" href="#impostazioni">${I.gear}</a></div></div><a class="sbar" href="#cerca">${I.search}<span>Cerca artisti, dischi e brani</span></a><div id="prog"></div>
+app.innerHTML=`<div class="top"><div><div class="brandrow"><div class="logo brand"><span class="lo-out">OUT</span><span class="lo-loud">Loud!</span></div>${eqHTML(4,"mini")}</div><div class="sub">${esc(dstr)}</div></div><div class="row"><button class="iconbtn" onclick="calPag()" title="Calendario uscite musicali">${I.cal}</button><button class="iconbtn" onclick="checkNews(true)" title="Aggiorna">${I.refresh}</button><a class="iconbtn" href="#impostazioni">${I.gear}</a></div></div><a class="sbar" href="#cerca">${I.search}<span>Cerca artisti, dischi e brani</span></a><div id="prog"></div>
 ${n?`<div id="hn">${(()=>{try{const h=localStorage.getItem('ol-hn');return h?`<div class="snap">${h}</div>`:loading}catch(e){return loading}})()}</div>`:`<div class="card empty" style="margin-top:20px"><h3>Benvenuto in OutLoud!</h3><p>Aggiungi i tuoi artisti per ricevere nuove uscite, concerti e discografie complete.</p><div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px;margin-top:16px"><button class="btn" onclick="spLogin()">Importa da Spotify</button><a class="btn ghost" href="#cerca">Cerca un artista</a></div></div>`}
 <div class="sign">OutLoud! ${VER} · Stefano Fasolato 🖤💙</div>`;
 setProgress(progressTxt);if(!n)return;
@@ -1020,98 +1047,114 @@ if(!out.length)return '';out.sort((a,b)=>a.k-b.k||b.yrs-a.yrs);
 return `<div class="dec" style="margin:18px 0 6px">Anniversari dei tuoi CD</div>${out.slice(0,4).map(o=>`<a class="li" href="#album/${o.id}"><div class="th">${coverImg(o.id,o.v.a,o.v.t)}</div><div class="tx"><b>${esc(o.v.t)}</b><span>${esc(o.v.a||'')} · compie <b style="display:inline;color:var(--gold)">${o.yrs} anni</b> ${o.k===0?'oggi':o.k===1?'domani':WD3[o.x.getDay()]==='dom'?'domenica':esc(['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'][o.x.getDay()])}</span></div></a>`).join('')}`}
 
 
-/* ---------- 2.50: CALENDARIO USCITE E CONCERTI (8 settimane), da leggere, stampare o salvare in PDF ---------- */
-window.calPag=async function(){const sh=sheet(`<div class="cal" id="calbox">${loading}</div>`);sh.classList.add('calsh');
-const t=today(),fine=new Date(Date.now()+55*DAY).toISOString().slice(0,10),per={};const add=(d,x)=>{if(d&&d>=t&&d<=fine)(per[d]=per[d]||[]).push(x)};
+/* ---------- 2.60: CALENDARIO USCITE MUSICALI (8 settimane): dischi ufficiali dei tuoi artisti e concerti in zona ----------
+   modello: Calendario di Visto! 2.99 (mini mesi, settimane, data da tavolo); «Salva PDF / Stampa»: stampa del browser,
+   nell'app installata su iPhone/iPad un PDF A4 disegnato dall'app (due colonne, giorni mai spezzati). */
+async function calDati(){const t=today(),fine=new Date(Date.now()+55*DAY).toISOString().slice(0,10),per={};const add=(d,x)=>{if(d&&d>=t&&d<=fine)(per[d]=per[d]||[]).push(x)};
 const TIPO={Album:'Album',Single:'Singolo',EP:'EP'};
-// 🎵 uscite ufficiali dei tuoi artisti (niente live, remix, collaborazioni)
 for(const a of Object.values(S.artists)){let L=[];try{const c=await idb.get('disc:'+a.mbid);L=(c&&c.v)||[]}catch(e){}
 for(const r of L){if(!/^\d{4}-\d\d-\d\d$/.test(r.d||'')||r.cb||!TIPO[r.p]||(r.s||[]).some(x=>x!=='Compilation')||S.del?.['b:'+r.id])continue;add(r.d,{k:0,a,r,tipo:(r.s||[]).includes('Compilation')?'Raccolta':TIPO[r.p]})}}
-// 🎤 concerti: quelli a cui vai e quelli vicino a te
-const G=goingList();G.forEach(g=>add(g.date,{k:1,g,go:true}));const gid=new Set(G.map(g=>g.id));
-let N=[];try{N=await nearConcerts()}catch(e){}N.forEach(c=>{if(!gid.has(c.id))add(c.date,{k:1,g:c})});
-// 🎂 anniversari tondi dei tuoi CD
-Object.entries(S.albums).forEach(([id,v])=>{if(!v.cd||!v.d||v.d.length<10)return;const y=+v.d.slice(0,4);for(let yy=+t.slice(0,4);yy<=+fine.slice(0,4);yy++){const d=yy+v.d.slice(4);const n=yy-y;if(n>0&&n%5===0)add(d,{k:2,id,v,n})}});
-const giorni=Object.keys(per).sort();const all=giorni.flatMap(d=>per[d]);const n=k=>all.filter(x=>x.k===k).length;
-const pl=(n,a,b)=>n+' '+(n===1?a:b);const dd=(d,o)=>new Date(d+'T12:00').toLocaleDateString('it-IT',o);
-const riep=[n(0)?pl(n(0),'uscita','uscite'):'',n(1)?pl(n(1),'concerto','concerti'):'',n(2)?pl(n(2),'anniversario','anniversari'):''].filter(Boolean).join(' · ');
-const star=p=>p?'<b class="cal-star">★</b>':'';
-const riga=x=>{if(x.k===0){const{a,r}=x;return `<a class="cal-r" href="#album/${r.id}"><span class="cal-cov">${coverImg(r.id,a.name,r.t)}</span><div class="cal-x"><b>${esc(a.name)}${star(a.prio)}</b><span><em>${x.tipo}</em> · ${esc(r.t)}</span><i class="mus">🎵 ${x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta'}</i></div></a>`}
-if(x.k===1){const c=x.g;return `<a class="cal-r" href="${esc(c.url||'#concerti')}" target="_blank" rel="noopener"><span class="cal-cov ${x.go?'go':'gig'}"><i>🎤</i></span><div class="cal-x"><b>${esc(c.artist)}${star(c.prio)}</b><span><em>${esc(c.city||'')}</em>${c.venue?' · '+esc(c.venue):''}${c.time?' · ore '+esc(c.time):''}</span><i class="${x.go?'go':'gig'}">${x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'')}</i></div></a>`}
-const{id,v}=x;return `<a class="cal-r" href="#album/${id}"><span class="cal-cov">${coverImg(id,v.a,v.t)}</span><div class="cal-x"><b>${esc(v.t)}</b><span><em>${esc(v.a||'')}</em> · dalla tua mensola</span><i class="ann">💿 Compie ${x.n} anni</i></div></a>`};
-const corpo=giorni.length?giorni.map(d=>`<div class="cal-g${d===t?' oggi':''}"><div class="cal-d"><b>${d===t?'Oggi':dd(d,{weekday:'short'})}</b><span>${+d.slice(8)}</span><small>${dd(d,{month:'short'})}</small></div><div class="cal-e">${per[d].sort((a,b)=>a.k-b.k).map(riga).join('')}</div></div>`).join(''):`<div class="card muted" style="text-align:center">Nessuna uscita né concerto nelle prossime 8 settimane</div>`;
-window._cal={t,fine,riep,giorni,per,dd};const box=$('#calbox');if(!box)return;box.innerHTML=`<div class="cal-hero"><div class="cal-logo"><span class="lo-out">OUT</span><span class="lo-loud">Loud!</span></div><h1>Calendario</h1>
+const G=goingList();G.forEach(g=>add(g.date,{k:2,g,go:true}));const gid=new Set(G.map(g=>g.id));let N=[];try{N=await nearConcerts()}catch(e){}N.forEach(c=>{if(!gid.has(c.id))add(c.date,{k:1,g:c})});
+Object.values(per).forEach(L=>L.sort((x,y)=>x.k-y.k||((y.a||y.g).prio?1:0)-((x.a||x.g).prio?1:0)));
+const giorni=Object.keys(per).sort();const all=giorni.flatMap(d=>per[d]);const n=k=>all.filter(x=>x.k===k).length;const pl=(n,a,b)=>n+' '+(n===1?a:b);
+const conc=n(1)+n(2);const riep=[n(0)?pl(n(0),'disco','dischi'):'',conc?pl(conc,'concerto','concerti')+(n(2)?` (${n(2)} ci vai)`:''):''].filter(Boolean).join(' · ');
+const dd=(d,o)=>new Date(d+'T12:00').toLocaleDateString('it-IT',o);const lun=d=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return x.toISOString().slice(0,10)};
+const add6=(d,k)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+k);return x.toISOString().slice(0,10)};
+const sett={};giorni.forEach(d=>(sett[lun(d)]=sett[lun(d)]||[]).push(d));const l0=lun(t);
+const weeks=Object.keys(sett).sort().map(w=>{const k=Math.round((new Date(w+'T12:00')-new Date(l0+'T12:00'))/6048e5);const ds=sett[w];const tot=ds.reduce((a,d)=>a+per[d].length,0);
+return{w,ds,tit:k===0?'Questa settimana':k===1?'La prossima settimana':'Settimana dal '+dd(w,{day:'numeric',month:'long'}),sub:`${dd(w,{day:'numeric',month:'short'})} – ${dd(add6(w,6),{day:'numeric',month:'short'})} · ${pl(tot,'evento','eventi')}`}});
+const mesi=[];for(let x=new Date(t.slice(0,7)+'-01T12:00');x.toISOString().slice(0,7)<=fine.slice(0,7);x.setMonth(x.getMonth()+1))mesi.push(new Date(x));
+return{t,fine,per,giorni,weeks,mesi,riep,dd}}
+const CALDOT=['cd-mus','cd-gig','cd-go'];
+function calRiga(x){const star=p=>p?'<b class="cal-star">★</b>':'';
+if(x.k===0){const{a,r}=x;return `<a class="cal-r" href="#album/${r.id}"><span class="cal-cov"><i>🎵</i>${coverImg(r.id,a.name,r.t).replace(/^.*class="ph[\s\S]*$/,'')}</span><div class="cal-x"><b>${esc(a.name)}${star(a.prio)}</b><span><em>${x.tipo}</em> · ${esc(r.t)}</span><i class="mus">🎵 ${x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta'}</i></div></a>`}
+const c=x.g;return `<a class="cal-r" href="${esc(c.url||'#concerti')}" target="_blank" rel="noopener"><span class="cal-cov gig"><i>🎤</i></span><div class="cal-x"><b>${esc(c.artist)}${star(c.prio)}</b><span><em>${esc(c.city||'')}</em>${c.venue?' · '+esc(c.venue):''}${c.time?' · ore '+esc(c.time):''}</span><i class="${x.go?'go':'gig'}">${x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'')}</i></div></a>`}
+window.calPag=async function(){const sh=sheet(`<div class="cal" id="calbox">${loading}</div>`);sh.classList.add('calsh');
+const C=await calDati();window._cal=C;const{t,fine,per,giorni,weeks,mesi,riep,dd}=C;
+const cardG=d=>`<div class="cal-g${d===t?' oggi':''}" id="cal-${d}"><div class="cal-d"><b>${dd(d,{month:'short'}).replace('.','')}</b><span>${+d.slice(8)}</span><small>${d===t?'Oggi':dd(d,{weekday:'long'})}</small></div><div class="cal-e">${per[d].map(calRiga).join('')}</div></div>`;
+const miniM=m=>{const y=m.getFullYear(),mo=m.getMonth(),nn=new Date(y,mo+1,0).getDate(),off=(new Date(y,mo,1).getDay()+6)%7;let c='';for(let i=0;i<off;i++)c+='<span></span>';
+for(let g=1;g<=nn;g++){const d=`${y}-${String(mo+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`,ev=per[d],fuori=d<t||d>fine;
+c+=ev?`<button class="has${d===t?' oggi':''}" onclick="calVai('${d}')">${g}<i>${[...new Set(ev.map(x=>x.k))].sort().map(k=>`<b class="${CALDOT[k]}"></b>`).join('')}</i></button>`:`<span class="${fuori?'fuori':''}${d===t?' oggi':''}">${g}</span>`}
+return `<div class="cal-m"><h3>${m.toLocaleDateString('it-IT',{month:'long'})}<small>${y}</small></h3><div class="cal-mg"><em>L</em><em>M</em><em>M</em><em>G</em><em>V</em><em>S</em><em>D</em>${c}</div></div>`};
+const corpo=giorni.length?weeks.map(W=>`<section class="cal-w"><h2 class="cal-wh">${W.tit}<small>${W.sub}</small></h2><div class="cal-l">${W.ds.map(cardG).join('')}</div></section>`).join(''):`<div class="card muted" style="text-align:center;margin-top:18px">Nessuna uscita né concerto annunciati nelle prossime 8 settimane</div>`;
+const box=$('#calbox');if(!box)return;box.innerHTML=`<div class="cal-hero"><div class="cal-logo"><span class="lo-out">OUT</span><span class="lo-loud">Loud!</span></div><h1>Calendario uscite musicali</h1>
 <div class="cal-sub">${dd(t,{day:'numeric',month:'long'})} – ${dd(fine,{day:'numeric',month:'long',year:'numeric'})}${riep?' · '+riep:''}</div>
-<div class="cal-leg"><span>🎵 Uscite</span><span>🎤 Concerti</span><span>✓ Ci vado</span><span>💿 Anniversari dei tuoi CD</span><span><b class="cal-star" style="margin:0">★</b> Prioritari</span></div></div>
-<div class="cal-az"><button class="btn" id="calpdf" onclick="calPdf()">📄 Crea il PDF</button><button class="btn ghost" onclick="calStampa()">🖨️ Stampa</button></div>
-<div class="cal-l">${corpo}</div>${giorni.length?`<div class="cal-fine">Nient'altro annunciato fino al ${dd(fine,{day:'numeric',month:'long'})}</div>`:''}
+<div class="cal-leg"><span><b class="cd cd-mus"></b>Musica</span><span><b class="cd cd-gig"></b>Concerti</span><span><b class="cd cd-go"></b>Ci vado</span><span><b class="cal-star" style="margin:0">★</b> Prioritari</span></div></div>
+<div class="cal-az"><button class="btn" id="calpdf" onclick="calStampa()">🖨️ Salva PDF / Stampa</button></div>
+${giorni.length?`<div class="cal-mini">${mesi.map(miniM).join('')}</div>`:''}${corpo}${giorni.length&&giorni.at(-1)<fine?`<div class="cal-fine">Nient'altro annunciato fino al ${dd(fine,{day:'numeric',month:'long'})}</div>`:''}
 <div class="cal-firma"><span><b>OutLoud!</b> · Stefano Fasolato 🖤💙</span><small>aggiornato il ${dd(t,{day:'numeric',month:'long',year:'numeric'})}</small></div>`;
-fillCovers&&fillCovers(box);box.querySelectorAll('a.cal-r[href^="#"]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>sh.remove(),30)))};
-
-/* ---------- 2.51: PDF del calendario disegnato dall'app (funziona anche nell'app installata su iPhone e iPad, dove la stampa del browser non c'è) ---------- */
+box.querySelectorAll('a.cal-r[href^="#"]').forEach(a=>a.addEventListener('click',()=>setTimeout(()=>sh.remove(),30)))};
+window.calVai=d=>{const el=document.getElementById('cal-'+d);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'start'});el.classList.remove('lampo');void el.offsetWidth;el.classList.add('lampo')};
+const calApp=()=>{const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);return ios&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches)};
+/* un solo PDF, identico su iPhone, iPad e PC (stessi colori e impaginazione): poi si stampa da lì */
+window.calStampa=()=>calPdf();
 function pdfFromJpegs(pages){const enc=new TextEncoder();const parts=[];let len=0;const off=[];const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
-const obj=(n,body)=>{off[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+const obj=(n,body)=>{off[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};push('%PDF-1.4\n');
 const N=pages.length,kids=[];for(let i=0;i<N;i++)kids.push(`${3+i*3} 0 R`);
 obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));obj(2,()=>push(`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`));
-pages.forEach((pg,i)=>{const P=3+i*3,C=P+1,Im=P+2;const W=595.28,H=841.89;
-obj(P,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${Im} 0 R >> >> /Contents ${C} 0 R >>`));
-const cs=`q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;obj(C,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('\nendstream')});
+pages.forEach((pg,i)=>{const P=3+i*3,Cc=P+1,Im=P+2;const W=595.28,H=841.89;
+obj(P,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im${i} ${Im} 0 R >> >> /Contents ${Cc} 0 R >>`));
+const cs=`q ${W} 0 0 ${H} 0 0 cm /Im${i} Do Q`;obj(Cc,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('\nendstream')});
 obj(Im,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpg.length} >>\nstream\n`);push(pg.jpg);push('\nendstream')})});
 const xref=len;let x=`xref\n0 ${off.length}\n0000000000 65535 f \n`;for(let i=1;i<off.length;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';push(x);push(`trailer\n<< /Size ${off.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
 return new Blob(parts,{type:'application/pdf'})}
 const loadImg=u=>new Promise(r=>{if(!u)return r(null);const i=new Image();i.crossOrigin='anonymous';let done=0;const fin=v=>{if(!done){done=1;r(v)}};i.onload=()=>fin(i);i.onerror=()=>fin(null);setTimeout(()=>fin(null),6000);i.src=u});
+/* PDF A4 disegnato dall'app: stessa impaginazione della stampa (due colonne, settimane, mini mesi, giorni mai spezzati) */
 window.calPdf=async function(){const C=window._cal;const btn=$('#calpdf');if(!C)return;
-if(btn&&btn._file){return calPdfGive(btn._file)}
+if(btn&&btn._file)return calPdfGive(btn._file);
 if(btn){btn.disabled=true;btn.textContent='Preparo il PDF…'}
 try{await document.fonts?.ready;
-const W=1240,H=1754,M=80,G=28,CW=(W-2*M-G)/2,SERIF="'Fraunces',Georgia,serif",SANS=getComputedStyle(document.body).fontFamily||'system-ui,sans-serif';
-const GOLD='#b8893a',TX='#151311',MU='#6d665e',LINE='#e7dfd3';
-// copertine (senza bloccare se una non arriva)
+const W=1240,H=1754,M=80,G=26,CW=(W-2*M-G)/2,SERIF="'Fraunces',Georgia,serif",SANS=getComputedStyle(document.body).fontFamily||'system-ui,sans-serif';
+const GOLD='#b8893a',STAR='#d9a441',TX='#151311',MU='#6d665e',LINE='#e7dfd3',DOT={0:'#d9a441',1:'#7457c9',2:'#3fbf7f'};
 const src=(id,a,t)=>{const m=/src="([^"]+)"/.exec(coverImg(id,a,t,250));return m?m[1].replace(/&amp;/g,'&'):''};
-const items=C.giorni.flatMap(d=>C.per[d]);const urls=[...new Set(items.map(x=>x.k===0?src(x.r.id,x.a.name,x.r.t):x.k===2?src(x.id,x.v.a,x.v.t):'').filter(Boolean))];
-const IM={};await Promise.all(urls.map(async u=>{IM[u]=await loadImg(u)}));
-const ROW=86,HEAD=26,PADV=22;const hDay=d=>PADV*2+C.per[d].length*ROW-8;
-const pages=[];let cv,cx,col,y,yTop;
-const ell=(c,t,w)=>{if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+const items=C.giorni.flatMap(d=>C.per[d]);const IM={};await Promise.all([...new Set(items.filter(x=>x.k===0).map(x=>src(x.r.id,x.a.name,x.r.t)).filter(Boolean))].map(async u=>{IM[u]=await loadImg(u)}));
+const ROW=88,PADV=18;const hDay=d=>Math.max(132,PADV*2+C.per[d].length*ROW-10);
+const pages=[];let cx,yTop,y,colY;
+const ell=(c,t,w)=>{t=String(t||'');if(c.measureText(t).width<=w)return t;while(t.length>1&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
-const newPage=()=>{cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);pages.push(cv);col=0;
+const newPage=()=>{const cv=document.createElement('canvas');cv.width=W;cv.height=H;cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,W,H);pages.push(cv);y=M;
 if(pages.length===1){cx.fillStyle=MU;cx.font=`800 22px ${SANS}`;cx.fillText('O U T',M,M+20);cx.fillStyle=GOLD;cx.font=`italic 700 54px ${SERIF}`;cx.fillText('Loud!',M+86,M+30);
-cx.fillStyle=TX;cx.font=`700 64px ${SERIF}`;cx.fillText('Calendario',M,M+110);cx.fillStyle=MU;cx.font=`400 26px ${SANS}`;
-cx.fillText(`${C.dd(C.t,{day:'numeric',month:'long'})} – ${C.dd(C.fine,{day:'numeric',month:'long',year:'numeric'})}${C.riep?' · '+C.riep:''}`,M,M+156);
-cx.font=`400 23px ${SANS}`;cx.fillText('🎵 Uscite    🎤 Concerti    ✓ Ci vado    💿 Anniversari dei tuoi CD    ★ Prioritari',M,M+200);
-cx.fillStyle='#e8d3a2';cx.fillRect(M,M+226,W-2*M,4);yTop=M+262}else yTop=M;y=yTop};
+cx.fillStyle=TX;cx.font=`700 60px ${SERIF}`;cx.fillText('Calendario uscite musicali',M,M+106);cx.fillStyle=MU;cx.font=`400 25px ${SANS}`;
+cx.fillText(`${C.dd(C.t,{day:'numeric',month:'long'})} – ${C.dd(C.fine,{day:'numeric',month:'long',year:'numeric'})}${C.riep?' · '+C.riep:''}`,M,M+150);
+let lx=M;cx.font=`400 22px ${SANS}`;[[0,'Musica'],[1,'Concerti'],[2,'Ci vado']].forEach(([k,l])=>{cx.fillStyle=DOT[k];cx.beginPath();cx.arc(lx+7,M+186,7,0,7);cx.fill();cx.fillStyle=MU;cx.fillText(l,lx+22,M+194);lx+=cx.measureText(l).width+60});cx.fillStyle=STAR;cx.fillText('★',lx,M+194);cx.fillStyle=MU;cx.fillText('Prioritari',lx+28,M+194);
+cx.fillStyle='#e8d3a2';cx.fillRect(M,M+222,W-2*M,4);y=M+250;
+// mini mesi
+const mw=(W-2*M-2*20)/3;C.mesi.slice(0,3).forEach((m,i)=>{const x0=M+i*(mw+20),y0=y;const yy=m.getFullYear(),mo=m.getMonth(),nn=new Date(yy,mo+1,0).getDate(),off=(new Date(yy,mo,1).getDay()+6)%7;
+cx.strokeStyle=LINE;cx.lineWidth=2;rr(cx,x0,y0,mw,250,16);cx.stroke();cx.fillStyle=TX;cx.font=`700 24px ${SERIF}`;const nm=m.toLocaleDateString('it-IT',{month:'long'});cx.fillText(nm[0].toUpperCase()+nm.slice(1)+' '+yy,x0+14,y0+34);
+const cw=(mw-20)/7;cx.font=`800 14px ${SANS}`;cx.fillStyle=MU;cx.textAlign='center';'LMMGVSD'.split('').forEach((l,j)=>cx.fillText(l,x0+10+cw*j+cw/2,y0+60));
+for(let g=1;g<=nn;g++){const p=off+g-1,r=Math.floor(p/7),c=p%7,cxp=x0+10+cw*c+cw/2,cyp=y0+88+r*28;const d=`${yy}-${String(mo+1).padStart(2,'0')}-${String(g).padStart(2,'0')}`,ev=C.per[d],fuori=d<C.t||d>C.fine;
+if(ev){cx.fillStyle='#fbf3e2';rr(cx,cxp-cw/2+2,cyp-18,cw-4,26,6);cx.fill()}cx.fillStyle=fuori?'#c9c2b8':TX;cx.font=`${ev?800:400} 16px ${SANS}`;cx.fillText(String(g),cxp,cyp);
+if(ev){const ks=[...new Set(ev.map(x=>x.k))].sort();ks.forEach((k,j)=>{cx.fillStyle=DOT[k];cx.beginPath();cx.arc(cxp-(ks.length-1)*4+j*8,cyp+6,3,0,7);cx.fill()})}
+if(d===C.t){cx.strokeStyle=GOLD;cx.lineWidth=2;rr(cx,cxp-cw/2+2,cyp-18,cw-4,26,6);cx.stroke()}}cx.textAlign='left'});
+y+=276}};
 const footer=(c,i,n)=>{c.fillStyle=MU;c.font=`400 21px ${SANS}`;c.textAlign='center';c.fillText(`OutLoud! · Stefano Fasolato 🖤💙 · pagina ${i} di ${n}`,W/2,H-46);c.textAlign='left'};
+const BOT=H-M-40;
+const drawDay=(d,x0,y0)=>{const h=hDay(d),oggi=d===C.t;cx.fillStyle=oggi?'#fffaf0':'#fff';rr(cx,x0,y0,CW,h,20);cx.fill();cx.strokeStyle=oggi?'#e2c27a':LINE;cx.lineWidth=2;cx.stroke();
+// data da tavolo
+const tx0=x0+16,ty0=y0+PADV;cx.save();rr(cx,tx0,ty0,86,98,12);cx.clip();cx.fillStyle='#fff';cx.fillRect(tx0,ty0,86,98);const g=cx.createLinearGradient(tx0,ty0,tx0+86,ty0);g.addColorStop(0,'#f5dfa8');g.addColorStop(.55,'#d6b36a');g.addColorStop(1,'#b98a3c');cx.fillStyle=g;cx.fillRect(tx0,ty0,86,24);cx.restore();
+cx.strokeStyle=LINE;cx.lineWidth=1.5;rr(cx,tx0,ty0,86,98,12);cx.stroke();cx.textAlign='center';cx.fillStyle='#1a130a';cx.font=`800 15px ${SANS}`;cx.fillText(C.dd(d,{month:'short'}).replace('.','').toUpperCase(),tx0+43,ty0+18);
+cx.fillStyle=TX;cx.font=`700 44px ${SERIF}`;cx.fillText(String(+d.slice(8)),tx0+43,ty0+66);cx.fillStyle=oggi?GOLD:MU;cx.font=`700 13px ${SANS}`;cx.fillText((oggi?'OGGI':C.dd(d,{weekday:'long'}).toUpperCase()),tx0+43,ty0+88);cx.textAlign='left';
+let ry=y0+PADV;C.per[d].forEach((x,ix)=>{const xr=x0+118,cw=CW-118-18;if(ix){cx.fillStyle=LINE;cx.fillRect(xr,ry-8,cw,1.5)}
+let t1,t2a,t2b,badge,bcol,btx,img=null;
+let pr=false;if(x.k===0){t1=x.a.name;pr=!!x.a.prio;t2a=x.tipo;t2b=x.r.t;badge='🎵 '+(x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta');bcol='#f7ebd3';btx='#a8761c';img=IM[src(x.r.id,x.a.name,x.r.t)]}
+else{const c=x.g;t1=c.artist;pr=!!c.prio;t2a=c.city||'';t2b=[c.venue,c.time?'ore '+c.time:''].filter(Boolean).join(' · ');badge=x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'');bcol=x.go?'#dcf3e6':'#ebe6f7';btx=x.go?'#22784e':'#7457c9'}
+cx.save();rr(cx,xr,ry,68,68,10);cx.clip();if(img)cx.drawImage(img,xr,ry,68,68);else{const gg=cx.createLinearGradient(xr,ry,xr+68,ry+68);gg.addColorStop(0,x.k===0?'#3a1d2e':'#2a2346');gg.addColorStop(1,x.k===0?'#6b2a3a':'#5a3b8c');cx.fillStyle=gg;cx.fillRect(xr,ry,68,68);cx.font=`30px ${SANS}`;cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(x.k===0?'🎵':'🎤',xr+34,ry+45);cx.textAlign='left'}cx.restore();
+const tx=xr+84,tw=cw-84;cx.fillStyle=TX;cx.font=`700 24px ${SANS}`;const t1e=ell(cx,t1,tw-(pr?30:0));cx.fillText(t1e,tx,ry+22);if(pr){const w1=cx.measureText(t1e).width;cx.fillStyle=STAR;cx.font=`700 20px ${SANS}`;cx.fillText('★',tx+w1+10,ry+21)}
+cx.fillStyle=TX;cx.font=`700 19px ${SANS}`;const aw=t2a?cx.measureText(t2a).width:0;cx.fillText(ell(cx,t2a,tw),tx,ry+47);cx.fillStyle=MU;cx.font=`400 19px ${SANS}`;if(t2b)cx.fillText(ell(cx,(t2a?' · ':'')+t2b,Math.max(0,tw-aw)),tx+aw,ry+47);
+cx.font=`800 15px ${SANS}`;const bw=cx.measureText(badge).width+22;cx.fillStyle=bcol;rr(cx,tx,ry+55,bw,24,12);cx.fill();cx.fillStyle=btx;cx.fillText(badge,tx+11,ry+72);ry+=ROW});return h};
 newPage();
-for(const d of C.giorni){const h=hDay(d);if(y+h>H-M-40){if(col===0){col=1;y=yTop}else newPage()}
-const x0=M+col*(CW+G);const oggi=d===C.t;cx.fillStyle=oggi?'#fffaf0':'#fff';rr(cx,x0,y,CW,h,22);cx.fill();cx.strokeStyle=oggi?'#e2c27a':LINE;cx.lineWidth=2;cx.stroke();
-// data
-cx.textAlign='center';cx.fillStyle=MU;cx.font=`800 19px ${SANS}`;cx.fillText((oggi?'OGGI':C.dd(d,{weekday:'short'}).toUpperCase()),x0+50,y+PADV+18);
-cx.fillStyle=GOLD;cx.font=`700 54px ${SERIF}`;cx.fillText(String(+d.slice(8)),x0+50,y+PADV+72);cx.fillStyle=MU;cx.font=`600 19px ${SANS}`;cx.fillText(C.dd(d,{month:'short'}).toUpperCase(),x0+50,y+PADV+98);cx.textAlign='left';
-cx.fillStyle=LINE;cx.fillRect(x0+100,y+PADV-4,2,h-PADV*2+8);
-let ry=y+PADV;C.per[d].slice().sort((a,b)=>a.k-b.k).forEach((x,ix)=>{const xr=x0+118,cw=CW-118-20;
-if(ix){cx.fillStyle=LINE;cx.fillRect(xr,ry-6,cw,1.5)}
-let t1,t2a,t2b,badge,bcol,btx,img=null,icon='';
-if(x.k===0){t1=x.a.name+(x.a.prio?'  ★':'');t2a=x.tipo;t2b=x.r.t;badge='🎵 '+(x.tipo==='Album'?'Nuovo album':x.tipo==='Singolo'?'Nuovo singolo':x.tipo==='EP'?'Nuovo EP':'Nuova raccolta');bcol='#f6ecd6';btx='#9a6f22';img=IM[src(x.r.id,x.a.name,x.r.t)]}
-else if(x.k===1){const c=x.g;t1=c.artist+(c.prio?'  ★':'');t2a=c.city||'';t2b=[c.venue,c.time?'ore '+c.time:''].filter(Boolean).join(' · ');badge=x.go?'✓ Ci vado':'🎤 Concerto'+(c.km?' · '+c.km+' km':'');bcol=x.go?'#efd59a':'#ece6fb';btx=x.go?'#3b2a0a':'#6a4fc2';icon='🎤'}
-else{t1=x.v.t;t2a=x.v.a||'';t2b='dalla tua mensola';badge='💿 Compie '+x.n+' anni';bcol='#e3f4ea';btx='#2b8a5b';img=IM[src(x.id,x.v.a,x.v.t)]}
-// copertina
-cx.save();rr(cx,xr,ry,66,66,10);cx.clip();if(img){cx.drawImage(img,xr,ry,66,66)}else{const g=cx.createLinearGradient(xr,ry,xr+66,ry+66);g.addColorStop(0,x.k===1&&x.go?'#f5dfa8':'#3b3355');g.addColorStop(1,x.k===1&&x.go?'#b98a3c':'#6b4c9a');cx.fillStyle=g;cx.fillRect(xr,ry,66,66);cx.font=`30px ${SANS}`;cx.textAlign='center';cx.fillStyle='#fff';cx.fillText(icon||(x.k===2?'💿':'🎵'),xr+33,ry+44);cx.textAlign='left'}cx.restore();
-const tx=xr+82,tw=cw-82;cx.fillStyle=TX;cx.font=`700 25px ${SANS}`;cx.fillText(ell(cx,t1,tw),tx,ry+22);
-cx.font=`700 20px ${SANS}`;const a=t2a?t2a:'';const aw=a?cx.measureText(a).width:0;cx.fillText(ell(cx,a,tw),tx,ry+48);cx.fillStyle=MU;cx.font=`400 20px ${SANS}`;if(t2b)cx.fillText(ell(cx,(a?' · ':'')+t2b,Math.max(0,tw-aw)),tx+aw,ry+48);
-cx.font=`800 16px ${SANS}`;const bw=cx.measureText(badge).width+22;cx.fillStyle=bcol;rr(cx,tx,ry+56,bw,24,12);cx.fill();cx.fillStyle=btx;cx.fillText(badge,tx+11,ry+73);
-ry+=ROW});
-y+=h+18}
+for(const Wk of C.weeks){// titolo della settimana: mai da solo in fondo alla pagina
+if(y+58+hDay(Wk.ds[0])>BOT)newPage();cx.fillStyle=TX;cx.font=`700 32px ${SERIF}`;cx.fillText(Wk.tit,M,y+32);const tw=cx.measureText(Wk.tit).width;cx.fillStyle=MU;cx.font=`400 19px ${SANS}`;cx.fillText(Wk.sub,M+tw+16,y+31);y+=54;
+let cols=[y,y];for(const d of Wk.ds){const h=hDay(d);let c=cols[0]<=cols[1]?0:1;if(cols[c]+h>BOT){c=1-c;if(cols[c]+h>BOT){newPage();cols=[y,y];c=0}}drawDay(d,M+c*(CW+G),cols[c]);cols[c]+=h+16}
+y=Math.max(cols[0],cols[1])+10}
 pages.forEach((p,i)=>footer(p.getContext('2d'),i+1,pages.length));
 const jp=[];for(const p of pages){const u=p.toDataURL('image/jpeg',.9);const b=atob(u.split(',')[1]);const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);jp.push({w:W,h:H,jpg:a})}
-const blob=pdfFromJpegs(jp);const f=new File([blob],`OutLoud calendario ${C.t}.pdf`,{type:'application/pdf'});
+const f=new File([pdfFromJpegs(jp)],`OutLoud calendario ${C.t}.pdf`,{type:'application/pdf'});
 if(btn){btn.disabled=false;btn._file=f;btn.textContent='📄 Apri / salva il PDF'}
-const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-if(!ios)calPdfGive(f);else toast('PDF pronto: tocca «Apri / salva il PDF»')}
-catch(e){logErr('PDF calendario: '+(e&&e.message||e));if(btn){btn.disabled=false;btn.textContent='📄 Crea il PDF'}toast('Non sono riuscito a creare il PDF')}};
-window.calPdfGive=async f=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'OutLoud! · Calendario'});return}}catch(e){if(e&&e.name==='AbortError')return}
+if(!calApp())calPdfGive(f);else toast('PDF pronto: tocca «Apri / salva il PDF»')}
+catch(e){logErr('PDF calendario: '+(e&&e.message||e));if(btn){btn.disabled=false;btn.textContent='🖨️ Salva PDF / Stampa'}toast('Non sono riuscito a creare il PDF')}};
+window.calPdfGive=async f=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'OutLoud! · Calendario uscite musicali'});return}}catch(e){if(e&&e.name==='AbortError')return}
 const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)};
-
-window.calStampa=()=>{document.body.classList.add('stampa');const imgs=[...document.querySelectorAll('.calsh img')];Promise.race([Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))),new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('stampa'),600)},80))};
 
 window.markAll=()=>{for(const k in S.seen)if(S.seen[k]==='new')S.seen[k]='old';save();render()};
 
