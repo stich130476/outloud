@@ -470,7 +470,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.38';
+const VER='2.39';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -595,10 +595,10 @@ function typeOf(rg){if(rg.cb)return'Collaborazione';const p=rg['primary-type']||
 
 /* ---------- discografia ---------- */
 async function discography(mbid,hi=true,fresh=false){const key='disc:'+mbid;
-if(!fresh){const c=await idb.get(key);if(c&&Date.now()-c.t<5*DAY&&c.cb)return c.v}
-let out=[],off=0,tot=1;while(off<tot&&off<400){const j=await mb(`release-group?artist=${mbid}&inc=artist-credits&limit=100&offset=${off}`,hi);tot=j['release-group-count']||0;
+if(!fresh){const c=await idb.get(key);if(c&&Date.now()-c.t<5*DAY&&c.cb===2)return c.v}
+let out=[],off=0,tot=1,flt='&release-group-status=website-default';while(off<tot&&off<400){let j;try{j=await mb(`release-group?artist=${mbid}&inc=artist-credits${flt}&limit=100&offset=${off}`,hi)}catch(e){if(!flt)throw e;flt='';continue}tot=j['release-group-count']||0;
 for(const r of j['release-groups']||[]){const ac=r['artist-credit']||[];const m=ac[0]&&ac[0].artist;out.push({id:r.id,t:r.title,d:r['first-release-date']||'',p:r['primary-type']||'',s:r['secondary-types']||[],cb:m&&m.id!==mbid?m.name:''})}off+=100}
-await idb.set(key,{t:Date.now(),v:out,cb:1});return out}
+await idb.set(key,{t:Date.now(),v:out,cb:2});return out}
 
 /* ---------- controllo novità ---------- */
 let checking=null;
@@ -611,7 +611,7 @@ if(!a){try{const j=await mb(`artist?query=${enc('artist:"'+name+'"')}&limit=5`,f
 if(a)a.prio=true}save();if(route().v==='home'||route().v==='artisti')render()}
 async function loadDisco(){if(!K.gh)return false;try{const d=await ghFile('discografie.json');if(!d||!d.a)return false;if(d.at<=(K.discoAt||0))return true;
 const cutoff=new Date(Date.now()-75*DAY).toISOString().slice(0,10);const fresh=[];
-for(const [id,L] of Object.entries(d.a)){const v=L.map(([i,t,dd,p,sx,cb])=>({id:i,t,d:dd,p,s:sx,cb:cb||''}));await idb.set('disc:'+id,{t:d.at,v,cb:L.some(x=>x.length>5)?1:0});const a=S.artists[id];if(!a)continue;
+for(const [id,L] of Object.entries(d.a)){const v=L.map(([i,t,dd,p,sx,cb])=>({id:i,t,d:dd,p,s:sx,cb:cb||''}));await idb.set('disc:'+id,{t:d.at,v,cb:0});const a=S.artists[id];if(!a)continue;
 for(const r of v)if(r.d&&r.d>=cutoff&&!S.seen[r.id]){S.seen[r.id]=a.checked?'new':'old';if(a.checked)fresh.push(r)}a.checked=1}
 K.discoAt=d.at;saveKeys();S.lastCheck=Math.max(S.lastCheck||0,d.at);save();return true}catch(e){return false}}
 async function checkNews(force=false){if(checking)return checking;if(!force&&await loadDisco()){const miss=Object.keys(S.artists).filter(id=>!S.artists[id].checked);if(!miss.length){if(route().v==='home')render();return}}
@@ -1146,8 +1146,8 @@ try{rg=await mbc(`release-group/${rgid}?inc=releases+artist-credits+genres+tags`
 if(S.seen[rgid]==='new'){S.seen[rgid]='old';save()}
 if(S.albums[rgid]&&(!S.albums[rgid].lo||Date.now()-S.albums[rgid].lo>DAY)){S.albums[rgid].lo=Date.now();save()}
 const artist=(rg['artist-credit']||[]).map(c=>c.name+(c.joinphrase||'')).join('')||'';const aid=rg['artist-credit']?.[0]?.artist?.id;
-/* prima le edizioni ufficiali; se un disco esiste solo come promo o bootleg, si usano quelle (segnalate) */
-const relsOff=(rg.releases||[]).filter(r=>r.status==='Official'||!r.status);const unoff=!relsOff.length&&(rg.releases||[]).length>0;const rels=(relsOff.length?relsOff:(rg.releases||[])).slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+/* solo edizioni ufficiali: niente promo né bootleg */
+const unoff=false;const rels=(rg.releases||[]).filter(r=>r.status==='Official'||!r.status).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
 const mine=S.albums[rgid]||{};const genres=(rg.genres?.length?rg.genres:(rg.tags||[])).sort((x,y)=>y.count-x.count).slice(0,5).map(g=>g.name);
 app.innerHTML=`<div class="tintbg" id="tint"></div><a class="iconbtn back" href="javascript:history.back()">${I.back}</a>
 <div style="padding-top:44px;display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:end">
