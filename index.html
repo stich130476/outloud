@@ -470,7 +470,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.37';
+const VER='2.38';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1146,7 +1146,8 @@ try{rg=await mbc(`release-group/${rgid}?inc=releases+artist-credits+genres+tags`
 if(S.seen[rgid]==='new'){S.seen[rgid]='old';save()}
 if(S.albums[rgid]&&(!S.albums[rgid].lo||Date.now()-S.albums[rgid].lo>DAY)){S.albums[rgid].lo=Date.now();save()}
 const artist=(rg['artist-credit']||[]).map(c=>c.name+(c.joinphrase||'')).join('')||'';const aid=rg['artist-credit']?.[0]?.artist?.id;
-const rels=(rg.releases||[]).filter(r=>r.status==='Official'||!r.status).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+/* prima le edizioni ufficiali; se un disco esiste solo come promo o bootleg, si usano quelle (segnalate) */
+const relsOff=(rg.releases||[]).filter(r=>r.status==='Official'||!r.status);const unoff=!relsOff.length&&(rg.releases||[]).length>0;const rels=(relsOff.length?relsOff:(rg.releases||[])).slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
 const mine=S.albums[rgid]||{};const genres=(rg.genres?.length?rg.genres:(rg.tags||[])).sort((x,y)=>y.count-x.count).slice(0,5).map(g=>g.name);
 app.innerHTML=`<div class="tintbg" id="tint"></div><a class="iconbtn back" href="javascript:history.back()">${I.back}</a>
 <div style="padding-top:44px;display:grid;gap:22px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:end">
@@ -1172,12 +1173,12 @@ const fmt=e=>{const F=e.f.join(' ');if(/vinyl|cassette|8-track/i.test(F)&&!/cd|d
 const edName=e=>{const x=(e.dis+' '+(norm(e.t)!==norm(rg.title)?e.t:'')).toLowerCase();
 const L=[[/super deluxe/,'Super Deluxe'],[/deluxe/,'Deluxe'],[/expanded|espans/,'Espansa'],[/anniversary|anniversario/,'Anniversario'],[/remaster|rimaster/,'Rimasterizzata'],[/limited|limitat/,'Limitata'],[/special|speciale/,'Speciale'],[/japan|giappon/,'Giapponese'],[/bonus/,'Con brani bonus'],[/tour/,'Edizione tour'],[/live/,'Con live']];
 const hit=L.find(([re])=>re.test(x));return hit?hit[1]:(e.dis?e.dis.charAt(0).toUpperCase()+e.dis.slice(1):'Standard')};
-const G={};eds.filter(e=>e.st!=='Bootleg'&&e.n).forEach(e=>{const f=fmt(e);if(!f)return;const k=edName(e)+'|'+f+'|'+e.n;const o=G[k];if(!o||(e.d||'9999')<(o.d||'9999'))G[k]={...e,fm:f,nm:edName(e),cc:new Set([...(o?o.cc:[]),e.c].filter(Boolean))};else if(e.c)o.cc.add(e.c)});
+const G={};eds.filter(e=>(unoff||e.st!=='Bootleg')&&e.n).forEach(e=>{const f=fmt(e);if(!f)return;const k=edName(e)+'|'+f+'|'+e.n;const o=G[k];if(!o||(e.d||'9999')<(o.d||'9999'))G[k]={...e,fm:f,nm:edName(e),cc:new Set([...(o?o.cc:[]),e.c].filter(Boolean))};else if(e.c)o.cc.add(e.c)});
 eds=Object.values(G).sort((a,b)=>(a.nm==='Standard'?0:1)-(b.nm==='Standard'?0:1)||(a.d||'9999').localeCompare(b.d||'9999')||a.n-b.n);
 const std=eds.filter(e=>e.nm==='Standard').sort((a,b)=>a.n-b.n)[0]||eds.slice().sort((a,b)=>a.n-b.n)[0];
 const stdTitles=std?mbc(`release/${std.id}?inc=recordings`,30*DAY).then(r=>new Set((r.media||[]).flatMap(m=>(m.tracks||[]).map(t=>norm(baseTitle(t.title)))))).catch(()=>null):Promise.resolve(null);
 const loadRel=async relId=>{$('#trk').innerHTML=loading;let rel;try{rel=await mbc(`release/${relId}?inc=recordings+labels+artist-rels`,30*DAY)}catch(e){$('#trk').innerHTML='<div class="card muted">Elenco tracce non disponibile.</div>';return}if(!ok())return;
-const ST=std&&relId!==std.id?await stdTitles:null;if(!ok())return;{const ev=eds.find(e=>e.id===relId);const tv=$('#trkv');if(tv)tv.textContent=ev&&eds.length>1?ev.nm+' · '+ev.fm:''}
+const ST=std&&relId!==std.id?await stdTitles:null;if(!ok())return;{const ev=eds.find(e=>e.id===relId);const tv=$('#trkv');if(tv)tv.textContent=unoff?'edizione non ufficiale'+(ev&&ev.st?' ('+({Bootleg:'bootleg',Promotion:'promo','Pseudo-Release':'traduzione'}[ev.st]||ev.st)+')':''):ev&&eds.length>1?ev.nm+' · '+ev.fm:''}
 const ms=x=>x?`${Math.floor(x/60000)}:${String(Math.round(x/1000)%60).padStart(2,'0')}`:'';let tot=0;const media=rel.media||[];
 $('#trk').innerHTML=media.map((m,mi)=>`${media.length>1?`<div class="dec">${esc(m.title||m.format||'Disco')} ${m.title?'':mi+1}</div>`:''}${(m.tracks||[]).map(t=>{tot+=t.length||0;const extra=ST&&!ST.has(norm(baseTitle(t.title)));return`<div class="trk"><span class="no">${esc(t.number)}</span><span class="tt">${esc(t.title)}${extra?' <span class="vextra">in più</span>':''}</span><span class="du">${ms(t.length)}</span><button class="play" data-a="${esc(artist)}" data-t="${esc(t.title)}" onclick="playPrev(this)">${I.play}</button>${spBtn(artist,t.title)}</div>`}).join('')}`).join('');setTimeout(()=>prefetchPrev($('#trk')),300);
 const labels=[...new Set((rel['label-info']||[]).map(l=>l.label?.name).filter(Boolean))];const prod=[...new Set((rel.relations||[]).filter(r=>r.type==='producer').map(r=>r.artist?.name))];
