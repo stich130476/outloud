@@ -470,7 +470,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.34';
+const VER='2.35';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -788,10 +788,10 @@ const audio=new Audio();let playingBtn=null;
 audio.onended=()=>{if(playingBtn){playingBtn.classList.remove('on');playingBtn.innerHTML=I.play}playingBtn=null};
 window.playPrev=async function(btn){if(playingBtn===btn){audio.pause();btn.classList.remove('on');btn.innerHTML=I.play;playingBtn=null;return}
 if(playingBtn){playingBtn.classList.remove('on');playingBtn.innerHTML=I.play}playingBtn=btn;btn.innerHTML='<div class="spin"></div>';
-if(!audio._unl){try{audio.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';audio.play().catch(()=>{})}catch(e){}audio._unl=1}
+if(!audio._unl){try{audio.src='data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';audio.play().catch(()=>{})}catch(e){}audio._unl=1}
 const a=btn.dataset.a,t=btn.dataset.t;let u=btn.dataset.u;if(u&&/dzcdn|deezer/.test(u)&&(prevExpired(u)||!/exp=/.test(u)))u='';
 const fail=()=>{if(playingBtn!==btn)return;btn.innerHTML=I.play;btn.classList.remove('on');playingBtn=null;toast('Anteprima non disponibile')};
-const tryPlay=async L=>{for(const get of L){if(playingBtn!==btn)return true;const x=await get();if(!x||playingBtn!==btn)continue;audio.src=x;try{await audio.play();btn.classList.add('on');btn.innerHTML=I.pause;return true}catch(e){if(e&&e.name==='NotAllowedError'){btn.innerHTML=I.play;playingBtn=null;toast('Tocca di nuovo ▶ per ascoltare');return true}}}return false};
+const tryPlay=async L=>{for(const get of L){if(playingBtn!==btn)return true;const x=await get();if(!x||playingBtn!==btn)continue;audio.src=x;try{await audio.play();btn.classList.add('on');btn.innerHTML=I.pause;return true}catch(e){if(e&&e.name==='NotAllowedError'){btn.dataset.u=x;btn.innerHTML=I.play;playingBtn=null;toast('Pronta: tocca di nuovo ▶');return true}}}return false};
 const ok=await tryPlay([async()=>u,()=>dzPreview(a,t),()=>itPreview(a,t)]);if(!ok)fail()};
 
 /* ---------- UI helpers ---------- */
@@ -842,7 +842,7 @@ html+=`<div class="sec" style="margin-top:8px"><h2>Il disco del giorno</h2><span
 setTimeout(()=>albumStory(did).then(t=>{const e=$('#dstory');if(e)e.textContent=t||(dv.d&&+dv.d.slice(0,4)<new Date().getFullYear()?`Uscito ${new Date().getFullYear()-+dv.d.slice(0,4)} anni fa. Rimettilo nel lettore!`:'')}),0);
 const rl=cdl.slice().sort((a,b)=>(a[1].lo||0)-(b[1].lo||0)).slice(0,Math.min(12,cdl.length));const [rid,rv]=rl[dayHash(weekKey())%rl.length];
 if(rid!==did)html+=`<a class="li" href="#album/${rid}" style="margin-top:10px;border:0;background:var(--card);border-radius:14px;padding:10px 12px"><div class="th">${coverImg(rid,rv.a,rv.t)}</div><div class="tx"><span style="color:var(--gold);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase">Da riascoltare questa settimana</span><b>${esc(rv.t)}</b><span>${esc(rv.a)}${rv.lo?' · non lo apri da '+Math.round((Date.now()-rv.lo)/DAY)+' giorni':''}</span></div></a>`;html+='</div>'}
-/* HOME A «GIORNALE» (Fase 1, 7/12/2026): in cima solo ciò che è cambiato, poi «Per te oggi», poi artisti e novità del mese */
+/* HOME A «GIORNALE» (8/12/2026): Da quando sei passato, Novità del mese, Prossimamente, I miei concerti, Per te oggi, poi priorità e artisti */
 const nearH=html.startsWith('<div id="near"></div>')?'<div id="near"></div>':'';const duoH=html.slice(nearH.length);html=nearH;
 const unseen=past.filter(x=>S.seen[x.id]==='new').sort((a,b)=>(isPrio(b.aid)-isPrio(a.aid))||b.d.localeCompare(a.d));
 const since=K.prevVisit||0;const logs=(K.plLog||[]).filter(l=>l.t>since).slice(-6).reverse();const cbs=cbRows();
@@ -852,8 +852,12 @@ if(!tot)html+=`<div class="card calm"><span class="calmeq">${eqHTML(4,'mini')}</
 if(unseen.length)html+=`<div class="ngrid home">${unseen.slice(0,12).map(card).join('')}</div>`;
 if(logs.length)html+=`<div class="plog">${logs.map(l=>`<a class="plrow" href="#collezione" onclick="coltab='pl'"><span class="pldot"></span><span>${esc(l.m)}</span><span class="small muted">${new Date(l.t).toLocaleString('it-IT',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</span></a>`).join('')}</div>`;
 if(cbs.length)html+=`<div class="cbbox"><div class="dec" style="margin:16px 0 4px">Collaborazioni da decidere</div>${cbs.map(([a,b,c])=>cbRow(a,b,c)).join('')}</div>`;
-html+=goingHome();
+/* novità del mese, in griglia; «Tutte» apre l'elenco completo */
+const d30=new Date(Date.now()-30*DAY).toISOString().slice(0,10);const shown=new Set(unseen.slice(0,12).map(x=>x.id));const p30=past.filter(x=>x.d>=d30&&!shown.has(x.id));window._nAll=past.slice();window._nCard=card;
+html+=`<div class="sec"><h2>Novità del mese</h2>${past.length?`<button class="more" onclick="vAllNews()">Tutte · ${past.length}</button>`:''}</div>`;
+html+=p30.length?`<div class="ngrid home lim6">${p30.sort((a,b)=>(isPrio(b.aid)-isPrio(a.aid))||b.d.localeCompare(a.d)).map(card).join('')}</div>${p30.length>6?`<button class="showall" onclick="vAllNews()">Mostra tutte le uscite</button>`:''}`:`<div class="card muted small">${shown.size?'Le uscite del mese sono tutte qui sopra, in «Da quando sei passato».':S.lastCheck?(past.length?'Nessuna uscita nell\'ultimo mese: le precedenti sono in «Tutte».':'Nessuna uscita negli ultimi due mesi e mezzo.'):'Sto preparando le discografie: la prima volta ci vuole qualche minuto.'}</div>`;
 if(fut.length)html+=`<div class="sec"><h2>Prossimamente</h2><span class="small muted">uscite annunciate</span></div><div class="ngrid home lim6">${fut.map(card).join('')}</div>`;
+html+=goingHome();
 /* per te oggi */
 html+=`<div class="sec"><h2>Per te oggi</h2></div>`+duoH.replace('<div class="sec" style="margin-top:8px"><h2>Il disco del giorno</h2><span class="small muted">dalla tua mensola</span></div>','<div class="dec" style="margin:4px 0 10px">Il disco del giorno <span class="small muted" style="font-family:var(--sans)">dalla tua mensola</span></div>');
 if(otd.length)html+=`<div class="dec" style="margin:18px 0 6px">Accadde oggi</div>${otd.map(x=>`<a class="li" href="#album/${x.id}"><div class="th">${coverImg(x.id,x.artist,x.t)}</div><div class="tx"><b>${esc(x.t)}</b><span>${esc(x.artist)} · usciva ${x.yrs} ${x.yrs===1?'anno':'anni'} fa</span></div></a>`).join('')}`;
@@ -862,10 +866,6 @@ html+=annivHTML()+qHome();html+=`<div id="disco3"></div>`;
 const pr=Object.values(S.artists).filter(a=>a.prio);
 if(pr.length)html+=`<div class="sec"><h2>★ Le mie priorità</h2><a class="more" href="#artisti">Modifica</a></div><div class="avgrid">${pr.map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name,'pic prio')}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
 html+=`<div class="sec"><h2>I miei artisti</h2><a class="more" href="#artisti">Tutti</a></div><div class="avgrid lim">${Object.values(S.artists).filter(a=>!a.prio).sort((a,b)=>(b.addedAt||0)-(a.addedAt||0)).slice(0,20).map(a=>`<a class="av" href="#artista/${a.mbid}">${avatar(a.name)}<div class="n">${esc(a.name)}</div></a>`).join('')}</div>`;
-/* novità del mese, in griglia; «Tutte» apre l'elenco completo */
-const d30=new Date(Date.now()-30*DAY).toISOString().slice(0,10);const shown=new Set(unseen.slice(0,12).map(x=>x.id));const p30=past.filter(x=>x.d>=d30&&!shown.has(x.id));window._nAll=past.slice();window._nCard=card;
-html+=`<div class="sec"><h2>Novità del mese</h2>${past.length?`<button class="more" onclick="vAllNews()">Tutte · ${past.length}</button>`:''}</div>`;
-html+=p30.length?`<div class="ngrid home lim6">${p30.sort((a,b)=>(isPrio(b.aid)-isPrio(a.aid))||b.d.localeCompare(a.d)).map(card).join('')}</div>${p30.length>6?`<button class="showall" onclick="vAllNews()">Mostra tutte le uscite</button>`:''}`:`<div class="card muted small">${shown.size?'Le uscite del mese sono tutte qui sopra, in «Da quando sei passato».':S.lastCheck?(past.length?'Nessuna uscita nell\'ultimo mese: le precedenti sono in «Tutte».':'Nessuna uscita negli ultimi due mesi e mezzo.'):'Sto preparando le discografie: la prima volta ci vuole qualche minuto.'}</div>`;
 if(S.settings.tm)html+=`<div class="sec"><h2>Concerti in Italia</h2><a class="more" href="#concerti">Tutti</a></div><div id="hc">${loading}</div>`;
 $('#hn').innerHTML=html;try{if(html.length<300000)localStorage.setItem('ol-hn',html)}catch(e){}fillNear();discoveries().then(L=>{const e=$('#disco3');if(e&&L.length)e.innerHTML=discoHTML(L)}).catch(()=>{});
 if(S.settings.tm){const allc=await allConcerts();if(!ok())return;const pnames=new Set(Object.values(S.artists).filter(a=>a.prio).map(a=>a.name));const pc=allc.filter(c=>c.cc==='IT'&&c.date>=today()&&pnames.has(c.artist));const ep=$('#hpc');if(ep)ep.innerHTML=pc.length?pc.slice(0,6).map(concertRow).join(''):'<div class="card muted small">Nessun concerto in Italia annunciato per ora.</div>';
