@@ -553,7 +553,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.65';
+const VER='2.66';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1737,7 +1737,7 @@ try{const now=await spPlRead(id,H,pid);if(now){const seq=now.filter(x=>wk.has(x.
 if(seq!==ws&&now.length<=1000){say('Rimetto i brani in ordine di uscita…');const extra=now.filter(x=>!wk.has(x.k)).map(x=>x.uri);const U=[...want.map(t=>t.u),...extra];
 const body=JSON.stringify({uris:U.slice(0,100)});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'PUT',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'PUT',headers:H,body});
 if(r.ok&&U.length>100)await spPlAdd(id,H,U.slice(100))}}}catch(e){}
-want.forEach(t=>delete t._i);const repR=rep.filter(t=>t.rm);if(repR.length&&!quiet)toast(plRepTxt(p));p.rep=repR.length;p.repL=repR.map(t=>({t:t.t,al:t.rmAl||t.al}));if(repR.length){p.repH=p.repH||{};const now=Date.now();repR.forEach(t=>p.repH[t.k]=now);Object.keys(p.repH).forEach(k=>{if(now-p.repH[k]>14*DAY)delete p.repH[k]})}
+want.forEach(t=>delete t._i);const repR=rep.filter(t=>t.rm);p.rep=repR.length;p.repL=repR.map(t=>({t:t.t,al:t.rmAl||t.al}));if(repR.length){p.repH=p.repH||{};const now=Date.now();repR.forEach(t=>p.repH[t.k]=now);Object.keys(p.repH).forEach(k=>{if(now-p.repH[k]>14*DAY)delete p.repH[k]})}if(repR.length&&!quiet)toast(plRepTxt(p));
 K.plSp=K.plSp||{};K.plSp[pid]=[...new Set([...Object.keys(seen).filter(k=>wk.has(k)),...want.filter(t=>add.includes(t.u)).map(t=>t.k)])];saveKeys();
 say(`Playlist allineata: ${want.length} brani${add.length?` · aggiunti ${add.length}`:''}${del.length?` · tolti ${del.length}`:''}`);return true}
 function plDetect(pid,ks){const p=S.pls[pid];const prev=(K.plSp||{})[pid];let n=0;const T={};(p.tr||[]).forEach(t=>T[t.k]=t);
