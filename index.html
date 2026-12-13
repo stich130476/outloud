@@ -553,7 +553,7 @@ a[href^="#album/"],.dcard{-webkit-touch-callout:none}
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.67';
+const VER='2.68';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -859,15 +859,17 @@ if(!U.length)return;const body=JSON.stringify({items:U.map(uri=>({uri})),tracks:
 /* brani tolti a mano dalla playlist su Spotify: l'app se ne accorge e li toglie anche dai Wrapped */
 /* 2.67: se Spotify ha in playlist voci vuote o non disponibili (per esempio un brano tolto in Italia), non tolgo niente dai Wrapped: non l'hai tolto tu */
 let wrNull=0;
+/* 2.68: confronto «largo» del titolo: Spotify a volte rinomina un brano (es. «Yellow Flicker Beat» → «Yellow Flicker Beat - From The Hunger Games…») e non va scambiato per tolto */
+const wrLoose=(t,a)=>norm(String(t||'').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').replace(/\s+[-–]\s+.*$/,''))+'|'+norm(String(a||'').split(', ')[0]);
 function wrDetect(id,ks){if(wrNull)return 0;const prev=K.wrPl&&K.wrPl.id===id?K.wrPl.k:null;const A={};Object.values(S.wrapped||{}).forEach(w=>(w.pl||w.tr||[]).forEach(t=>{const k=wrKey(t);if(!A[k])A[k]=t}));
-let gone=[];if(prev&&ks.size)gone=prev.filter(k=>A[k]&&!ks.has(k)&&!wrHidden(k));
+let gone=[];if(prev&&ks.size)gone=prev.filter(k=>A[k]&&!ks.has(k)&&!ks.has(wrLoose(A[k].t,A[k].a))&&!wrHidden(k));
 const cap=Math.max(15,Math.round((prev||[]).length*.1));let n=0;
 if(gone.length&&gone.length<=cap){S.wrHide=S.wrHide||{};gone.forEach(k=>{S.wrHide[k]={t:A[k].t,a:A[k].a,h:1,sp:1,u:Date.now()};n++});save();
 plMsg(n===1?`«${A[gone[0]].t}» tolto anche dai Wrapped`:`${n} brani tolti anche dai Wrapped`)}
 K.wrPl={id,k:[...ks].filter(k=>A[k]&&!wrHidden(k))};saveKeys();return n}
 async function wrSpotifyCheck(force=false){if(!S.settings.allPl||!K.spOk2||!K.spRef||spBlocked())return 0;if(!force&&Date.now()-(K.wrChk||0)<5*60000)return 0;K.wrChk=Date.now();saveKeys();
 try{const tok=await spToken();if(!tok)return 0;const H={Authorization:'Bearer '+tok};const id=S.settings.allPl;const ks=new Set();let ok=false;wrNull=0;
-for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,got=false,bad=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok){bad=true;break}got=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(!(t&&t.name)||t.is_playable===false)wrNull++;if(t&&t.name)ks.add(norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name))});u=j.next;n++}
+for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`,n=0,got=false,bad=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok){bad=true;break}got=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(!(t&&t.name)||t.is_playable===false)wrNull++;if(t&&t.name){ks.add(norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name));ks.add(wrLoose(t.name,(t.artists||[])[0]?.name))}});u=j.next;n++}
 if(got){ok=!bad&&!u;break}ks.clear()}
 return ok?wrDetect(id,ks):0}catch(e){return 0}}
 function wrSpotifyRestore(){if(S.settings.allPl&&K.spOk2)syncAllWrapped(allWrapped(),null,true).catch(()=>{})}
@@ -1849,7 +1851,7 @@ if(!id){say('Cerco la playlist…');let u2='https://api.spotify.com/v1/me/playli
 if(!id){say('Creo la playlist…');const body=JSON.stringify({name:'OutLoud · Tutti i miei Wrapped',description:'Tutti i brani dei miei Wrapped, una volta sola. Creata con OutLoud!',public:false});
 let r=await fetch('https://api.spotify.com/v1/me/playlists',{method:'POST',headers:H,body});if(!r.ok){const me=await (await fetch('https://api.spotify.com/v1/me',{headers:H})).json();r=await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`,{method:'POST',headers:H,body})}
 if(!r.ok){let m='';try{m=(await r.json()).error?.message||''}catch(e){}throw new Error('Spotify '+r.status+(m?': '+m:'')+' (creazione)')}id=(await r.json()).id;S.settings.allPl=id;save()}
-const have=new Set(),haveK=new Set(),plItems=[];wrNull=0;let epOk='items';for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`;let n=0,okk=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok)break;okk=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(!(t&&t.name)||t.is_playable===false)wrNull++;if(t&&t.uri){have.add(t.uri);const k=norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name);haveK.add(k);plItems.push({uri:t.uri,k})}});u=j.next;n++}if(okk){epOk=ep;break}}
+const have=new Set(),haveK=new Set(),plItems=[];wrNull=0;let epOk='items';for(const ep of['items','tracks']){let u=`https://api.spotify.com/v1/playlists/${id}/${ep}?limit=100`;let n=0,okk=false;while(u&&n<30){const r=await fetch(u,{headers:H});if(!r.ok)break;okk=true;const j=await r.json();(j.items||[]).forEach(x=>{const t=x.item||x.track;if(!(t&&t.name)||t.is_playable===false)wrNull++;if(t&&t.uri){have.add(t.uri);const k=norm(baseTitle(t.name))+'|'+norm((t.artists||[])[0]?.name);haveK.add(k);haveK.add(wrLoose(t.name,(t.artists||[])[0]?.name));plItems.push({uri:t.uri,k})}});u=j.next;n++}if(okk){epOk=ep;break}}
 if(plItems.length)wrDetect(id,haveK);
 /* pulizia: stesso brano con codici diversi (versioni/rimasterizzazioni) */
 const seenK={},dup=[];plItems.forEach(x=>{if(wrHidden(x.k)){dup.push(x.uri);return}if(seenK[x.k]&&seenK[x.k]!==x.uri)dup.push(x.uri);else if(!seenK[x.k])seenK[x.k]=x.uri});const dupU=[...new Set(dup)];
