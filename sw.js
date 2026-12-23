@@ -1,4 +1,4 @@
-const C='outloud-v75',IMG='outloud-img-v1',MAXIMG=600;
+const C='outloud-v76',IMG='outloud-img-v1',MAXIMG=600;
 // 2.69: nessuna operazione sulla memoria può più bloccare l'apertura (su iPhone restava la pagina bianca)
 const T=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('tempo')),ms))]);
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(T(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.json','./icon-192.png','./apple-touch-icon.png?v=2'])),8000).catch(()=>{}))});
