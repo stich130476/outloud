@@ -668,7 +668,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.81';
+const VER='2.82';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1829,7 +1829,7 @@ const PLBAD=/\b(live|dal vivo|unplugged|acoustic|acustic[ao]|remix(es)?|rmx|rewo
 const PLALBAD=/\b(live|dal vivo|unplugged|remix(es)?|rmx|reworks?|mix(es)?|dj-kicks|karaoke|instrumentals?|strumentali|commentary|bbc|peel sessions?|mtv|tribute|tributo|covered|lullaby renditions|piano tribute)\b/i;
 const PLSOFT=/outtakes?|outake|b-?\s?sides?|previously unreleased|unreleased|ruby trax|comp(ilation)?$/i;
 const plTail=n=>((n.match(/(?:\s[-–]\s|\(|\[)([^()\[\]]*)[)\]]?\s*$/)||[])[1]||'');
-const plBase=n=>baseTitle(n).replace(/\s[-–]\s(.*)$/,(m,t)=>PLRM.test(t)||/\b(version|versione|stereo|single|from|feat|ft\.|bonus|remaster|\d{4})\b/i.test(t)||PLSOFT.test(t)?'':m).replace(/\s*[\(\[][^\)\]]*\b(19|20)\d\d\b[^\)\]]*[\)\]]/g,'').replace(/\s*[\(\[][^\)\]]*(versione|version|registrat|re-?record|nuova|new)[^\)\]]*[\)\]]/ig,'').trim();
+const plBase=n=>baseTitle(String(n||'').replace(/\s*[\(\[](explicit|clean|explicit version|clean version)[\)\]]/ig,'')).replace(/\s[-–]\s(.*)$/,(m,t)=>PLRM.test(t)||/\b(version|versione|stereo|single|from|feat|ft\.|bonus|remaster|\d{4})\b/i.test(t)||PLSOFT.test(t)?'':m).replace(/\s*[\(\[][^\)\]]*\b(19|20)\d\d\b[^\)\]]*[\)\]]/g,'').replace(/\s*[\(\[][^\)\]]*(versione|version|registrat|re-?record|nuova|new)[^\)\]]*[\)\]]/ig,'').trim();
 const plK=name=>norm(plBase(name));
 function plAltKeep(t,a,alts){const n=t.name;if(/\b(live|dal vivo|unplugged|karaoke|commentary|interview|intervista)\b/i.test(n)||/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(n))return;
 /* provini e strumentali di brani mai usciti: no (scelta di Stefano, 5/12) */
