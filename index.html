@@ -614,7 +614,7 @@ body:not(.day) .band.shf .bsub,body:not(.day) .cdcap span{color:#d3b9ab}body.day
 body.day .lth{color:#7d5e1c}
 .lth button{display:flex;align-items:center;gap:7px;height:44px;font:600 13.5px var(--sans);color:var(--tx)}.lth svg{width:16px;height:16px}
 .art{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 14px;margin-right:26px;padding:16px 0 20px;border-bottom:1px solid var(--line)}
-.art>a h3{font-size:20px;line-height:1.16;overflow-wrap:anywhere}.art>a span{display:block;font-size:13px;color:var(--mu);margin-top:4px}
+.art>a h3{font-size:20px;line-height:1.16;overflow-wrap:normal;word-break:keep-all;hyphens:none}.art>a span{display:block;font-size:13px;color:var(--mu);margin-top:4px}
 .art .shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
 .art.big{display:block}.art.big>a{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:12px}.art.big .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
 /* disco del giorno */
@@ -668,7 +668,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.83';
+const VER='2.84';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1662,7 +1662,9 @@ let rsW=innerWidth;window.addEventListener('resize',()=>{if(Math.abs(innerWidth-
 const SORTI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M8 20l-4-4M8 20l4-4M16 20V4M16 4l-4 4M16 4l4 4"/></svg>';
 const lth=(l,first)=>`<div class="lth" data-az="${l}">${l}${first?`<button onclick="K.cdsort=(K.cdsort||'g')==='g'?'a':'g';saveKeys();cdList()" title="Cambia ordine">${(K.cdsort||'g')==='g'?'Per gruppo':'Per album'}${SORTI}</button>`:''}</div>`;
 window.cdList=function(){const b=$('#cdl0');if(!b)return;const q=norm(colFind||'');const cds=Object.entries(S.albums).filter(([,v])=>v.cd&&(!q||norm(v.a).includes(q)||norm(v.t).includes(q)));
-b.innerHTML=cds.length?((K.cdsort||'g')==='a'?shelfByAlbum(cds):shelfHTML(cds)):`<div class="card empty" style="margin-top:14px"><h3>Nessun CD trovato</h3><p>Prova con un altro nome, o con meno lettere.</p></div>`;attachIndex()};
+b.innerHTML=cds.length?((K.cdsort||'g')==='a'?shelfByAlbum(cds):shelfHTML(cds)):`<div class="card empty" style="margin-top:14px"><h3>Nessun CD trovato</h3><p>Prova con un altro nome, o con meno lettere.</p></div>`;attachIndex();artFit()};
+/* 2.84: i nomi lunghi non vanno più a capo a metà parola («Afterhour-s»): il carattere si rimpicciolisce quanto basta */
+function artFit(){requestAnimationFrame(()=>document.querySelectorAll('.art>a h3').forEach(h=>{h.style.fontSize='';let f=20;while(h.scrollWidth>h.clientWidth+1&&f>13){f-=1;h.style.fontSize=f+'px'}}))}
 window.cdFind=()=>{colFind=colFind===null?'':null;const w=$('#cdqw');w.innerHTML=colFind===null?'':`<div class="sbox cdq">${I.search}<input id="cdqi" type="search" placeholder="Gruppo o album" autocomplete="off" oninput="colFind=this.value;cdList()"></div>`;if(colFind===null)cdList();else $('#cdqi').focus()};
 /* ---------- COLLEZIONE ---------- */
 let coltab='cd';
