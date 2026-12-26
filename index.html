@@ -668,7 +668,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.84';
+const VER='2.85';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -981,13 +981,26 @@ async function t100Fetch(){const tok=await spToken();if(!tok)throw new Error('Co
 for(const off of[0,49]){const r=await fetch(`https://api.spotify.com/v1/me/top/tracks?time_range=long_term&limit=50&offset=${off}`,{headers:H});if(!r.ok){if(off)break;throw new Error('Spotify '+r.status)}const j=await r.json();
 (j.items||[]).forEach(t=>{if(t&&t.name&&t.uri&&!L.some(x=>x.u===t.uri))L.push({t:t.name,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,img:(t.album?.images||[])[1]?.url||(t.album?.images||[])[0]?.url||''})});if((j.items||[]).length<50)break}
 return L.slice(0,100)}
+/* 2.85: «I miei 100» di sempre — cronologia completa di Spotify dal 2013 (ascolti.json) + i nuovi ascolti che l'app conta da sola */
+let ASC=null;async function ascLoad(){if(ASC)return ASC;try{ASC=await cached('ascolti',6*3600e3,()=>ghFile('ascolti.json'))}catch(e){}return ASC}
+async function playsPoll(){if(!K.spRef||spBlocked())return;const A=await ascLoad();if(!A)return;const P=S.plays||{};const until=Math.max(Date.parse(P.until||0)||0,Date.parse(A.until)||0);const tok=await spToken();if(!tok)return;
+const r=await fetch(`https://api.spotify.com/v1/me/player/recently-played?limit=50&after=${until}`,{headers:{Authorization:'Bearer '+tok}});
+if(r.status===401||r.status===403){if(K.playsScope!==0){K.playsScope=0;saveKeys()}return}if(!r.ok)return;if(K.playsScope!==1){K.playsScope=1;saveKeys()}
+const j=await r.json();const add={...(P.add||{})};let mx=until,n=0;
+(j.items||[]).forEach(it=>{const t=it.track,ts=Date.parse(it.played_at);if(!t||!t.name||!(ts>until))return;const x={t:baseTitle(t.name),a:(t.artists||[])[0]?.name||''};const k=t100K(x);const o=add[k]||[x.t,x.a,(t.uri||'').split(':').pop(),0];o[3]++;add[k]=o;n++;if(ts>mx)mx=ts});
+if(n){S.plays={until:new Date(mx).toISOString(),add};save()}}
+async function t100Hist(){const A=await ascLoad();if(!A||!A.L)return null;const M=new Map();const put=([t,a,u,c])=>{const k=t100K({t,a});const o=M.get(k);if(o)o.c+=c;else M.set(k,{t,a,u:'spotify:track:'+u,c})};
+A.L.forEach(put);Object.values((S.plays||{}).add||{}).forEach(put);const L=[...M.values()].sort((x,y)=>y.c-x.c).slice(0,100);
+const old=new Map(((S.top100||{}).L||[]).map(x=>[x.u,x.img]));const need=L.filter(x=>!old.get(x.u)).map(x=>x.u.split(':').pop());
+if(need.length&&!spBlocked()){try{const tok=await spToken();for(let i=0;i<need.length;i+=50){const r=await fetch('https://api.spotify.com/v1/tracks?market=IT&ids='+need.slice(i,i+50).join(','),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)break;const j=await r.json();(j.tracks||[]).forEach(t=>{if(t)old.set(t.uri,(t.album?.images||[])[1]?.url||(t.album?.images||[])[0]?.url||'')})}}catch(e){}}
+L.forEach(x=>x.img=old.get(x.u)||'');return L}
 let t100Busy=false;
 async function t100Update(force=false){if(t100Busy||!K.spRef||spBlocked())return false;const T=S.top100||{};if(!force&&Date.now()-(T.at||0)<7*DAY)return false;t100Busy=true;
-try{const L=await t100Fetch();if(L.length<10)return false;const prev=T.L||[];const pk=new Map(prev.map((x,i)=>[t100K(x),i]));const nk=new Set(L.map(t100K));
+try{await playsPoll().catch(()=>{});const H=await t100Hist();const L=H||await t100Fetch();if(L.length<10)return false;const src=H?'h':'s';const prev=T.src===src||!T.src&&src==='s'?(T.L||[]):[];const pk=new Map(prev.map((x,i)=>[t100K(x),i]));const nk=new Set(L.map(t100K));
 L.forEach((x,i)=>{const p=pk.get(t100K(x));x.d=p==null?null:p-i});
 const IN=prev.length?L.filter(x=>x.d==null).map(x=>x.t):[],OUT=prev.filter(x=>!nk.has(t100K(x))).map(x=>x.t);
 const hist=(T.hist||[]).slice();if(IN.length||OUT.length)hist.push({at:Date.now(),in:L.map((x,i)=>x.d==null?{t:x.t,a:x.a,p:i+1}:null).filter(Boolean),out:prev.map((x,i)=>nk.has(t100K(x))?null:{t:x.t,a:x.a,p:i+1}).filter(Boolean)});
-S.top100={at:Date.now(),L,last:prev.length?{in:IN,out:OUT,at:Date.now()}:(T.last||null),hist:hist.slice(-80)};save();
+S.top100={at:Date.now(),src,L,last:prev.length?{in:IN,out:OUT,at:Date.now()}:(T.src===src?(T.last||null):null),hist:T.src===src||!T.src&&src==='s'?hist.slice(-80):[]};save();
 if(IN.length||OUT.length){const f=a=>a.slice(0,3).map(t=>'«'+t+'»').join(', ')+(a.length>3?' e altri '+(a.length-3):'');plMsg(`I miei 100 · ${IN.length?(IN.length===1?'entra ':'entrano ')+f(IN):''}${IN.length&&OUT.length?' · ':''}${OUT.length?(OUT.length===1?'esce ':'escono ')+f(OUT):''}`)}
 try{await t100Sp()}catch(e){logErr('I miei 100: '+e.message)}return true}finally{t100Busy=false}}
 async function t100Sp(){const tok=await spToken();if(!tok||!K.spOk2)return;const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const T=S.top100;if(!T||!T.L)return;let id=S.settings.t100||'';
@@ -1016,10 +1029,10 @@ ${H.length?H.map(h=>`<div class="sec" style="margin-top:18px"><h2 style="font-si
 window.vTop100=async function(){const T=S.top100||{};const L=T.L||[];const nx=T.at?new Date(T.at+7*DAY):null;const f=a=>a.map(t=>'«'+esc(t)+'»').join(', ');
 const mv=x=>x.d==null?(T.last?'<span class="t1n">Nuovo</span>':''):x.d>0?`<span class="t1u">▲ ${x.d}</span>`:x.d<0?`<span class="t1d">▼ ${-x.d}</span>`:'<span class="t1s">=</span>';
 const sh=sheet(`<div style="color:var(--gold);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:11px">Playlist · i più ascoltati</div><h1 style="font-size:34px;margin:4px 0 6px">I miei 100</h1>
-<p class="small muted" style="line-height:1.5;margin:0 0 12px">I tuoi brani più ascoltati secondo Spotify, ordinati per ascolti. La classifica si aggiorna da sola ogni settimana${nx?' (la prossima volta dal '+nx.toLocaleDateString('it-IT',{day:'numeric',month:'long'})+')':''} e ti avvisa dei brani che entrano ed escono.</p>
-<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${S.settings.t100?`<a class="btn" style="background:#1ed760;color:#0b2414" href="https://open.spotify.com/playlist/${S.settings.t100}">Apri su Spotify</a>`:''}<button class="btn ${S.settings.t100?'ghost':''}" id="t1go" ${S.settings.t100?'':'style="background:#1ed760;color:#0b2414"'}>${L.length?'Aggiorna':'Crea su Spotify'}</button><button class="btn ghost" onclick="vTop100Hist()">Storico${(T.hist||[]).length?' · '+T.hist.length:''}</button></div><div id="t1st" class="small muted" style="margin-top:8px"></div>
+<p class="small muted" style="line-height:1.5;margin:0 0 12px">${T.src==='h'?`I tuoi 100 brani più ascoltati di sempre, contati su tutti i tuoi ascolti dal ${ASC&&ASC.from?new Date(ASC.from).getFullYear():2013} a oggi.`:'I tuoi brani più ascoltati secondo Spotify, ordinati per ascolti.'} La classifica si aggiorna da sola ogni settimana${nx?' (la prossima volta dal '+nx.toLocaleDateString('it-IT',{day:'numeric',month:'long'})+')':''} e ti avvisa dei brani che entrano ed escono.</p>
+<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">${S.settings.t100?`<a class="btn" style="background:#1ed760;color:#0b2414" href="https://open.spotify.com/playlist/${S.settings.t100}">Apri su Spotify</a>`:''}<button class="btn ${S.settings.t100?'ghost':''}" id="t1go" ${S.settings.t100?'':'style="background:#1ed760;color:#0b2414"'}>${L.length?'Aggiorna':'Crea su Spotify'}</button><button class="btn ghost" onclick="vTop100Hist()">Storico${(T.hist||[]).length?' · '+T.hist.length:''}</button></div><div id="t1st" class="small muted" style="margin-top:8px"></div>${T.src==='h'&&K.playsScope===0?`<div class="t1box"><div>Per contare anche i <b>nuovi ascolti</b>, ricollega Spotify una volta.</div><button class="btn" style="background:#1ed760;color:#0b2414;align-self:flex-start" onclick="spLogin()">Ricollega Spotify</button></div>`:''}
 ${T.last&&(T.last.in.length||T.last.out.length)?`<div class="t1box">${T.last.in.length?`<div><b>Entrati</b> ${f(T.last.in)}</div>`:''}${T.last.out.length?`<div><b>Usciti</b> ${f(T.last.out)}</div>`:''}<div class="small muted">Aggiornamento del ${new Date(T.last.at).toLocaleDateString('it-IT',{day:'numeric',month:'long'})}</div></div>`:''}
-<div style="margin-top:10px">${L.map((x,i)=>`<div class="trk"><span class="no">${i+1}</span><div style="width:44px;height:44px;border-radius:7px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)"><div class="wtile ${x.img?'ok':''}" ${x.img?`style="background-image:url('${esc(x.img)}')"`:''}></div></div><span class="tt">${esc(x.t)}<br><span class="small muted">${esc(x.a)}</span></span>${mv(x)}<a class="play" style="background:rgba(30,215,96,.15);color:#1ed760;margin-left:8px" target="_blank" href="https://open.spotify.com/track/${esc((x.u||'').split(':').pop())}" title="Apri su Spotify"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></a></div>`).join('')}</div>`);
+<div style="margin-top:10px">${L.map((x,i)=>`<div class="trk"><span class="no">${i+1}</span><div style="width:44px;height:44px;border-radius:7px;overflow:hidden;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.25)"><div class="wtile ${x.img?'ok':''}" ${x.img?`style="background-image:url('${esc(x.img)}')"`:''}></div></div><span class="tt">${esc(x.t)}<br><span class="small muted">${esc(x.a)}${x.c?' · '+x.c+' ascolti':''}</span></span>${mv(x)}<a class="play" style="background:rgba(30,215,96,.15);color:#1ed760;margin-left:8px" target="_blank" href="https://open.spotify.com/track/${esc((x.u||'').split(':').pop())}" title="Apri su Spotify"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></a></div>`).join('')}</div>`);
 $('#t1go',sh).onclick=async()=>{const st=$('#t1st',sh);st.textContent='Chiedo a Spotify…';try{await t100Update(true);sh.remove();vTop100()}catch(e){st.textContent=e.message}}};
 /* 2.68: confronto «largo» del titolo: Spotify a volte rinomina un brano (es. «Yellow Flicker Beat» → «Yellow Flicker Beat - From The Hunger Games…») e non va scambiato per tolto */
 const wrLoose=(t,a)=>norm(String(t||'').replace(/\s*[\(\[][^\)\]]*[\)\]]/g,'').replace(/\s+[-–]\s+.*$/,''))+'|'+norm(String(a||'').split(', ')[0]);
@@ -1734,7 +1747,7 @@ const redirectUri=()=>location.origin+location.pathname;
 const b64url=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 window.spLogin=async function(){if(!S.settings.sp){toast('Inserisci prima il Client ID di Spotify');go('impostazioni');return}
 const v=b64url(crypto.getRandomValues(new Uint8Array(48)));localStorage.setItem('ol-pkce',v);const ch=b64url(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
-location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:S.settings.sp,response_type:'code',redirect_uri:redirectUri(),code_challenge_method:'S256',code_challenge:ch,scope:'user-follow-read user-top-read user-library-read playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public'})};
+location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:S.settings.sp,response_type:'code',redirect_uri:redirectUri(),code_challenge_method:'S256',code_challenge:ch,scope:'user-read-recently-played user-follow-read user-top-read user-library-read playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public'})};
 async function spCallback(){const p=new URLSearchParams(location.search);const code=p.get('code'),err=p.get('error');if(!code&&!err)return;history.replaceState(null,'',location.pathname+location.hash);
 if(err){toast('Accesso a Spotify annullato');return}
 try{const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:redirectUri(),client_id:S.settings.sp,code_verifier:localStorage.getItem('ol-pkce')||''})});
@@ -2099,7 +2112,7 @@ out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');o
 const dm={};[...(R.diary||[]),...(L.diary||[])].forEach(c=>{const p=dm[c.id];if(!p||(c.u||0)>=(p.u||0))dm[c.id]=c});out.diary=Object.values(dm).filter(c=>!(del['c:'+c.id]&&del['c:'+c.id]>(c.u||0)));
 out.seen=Object.assign({},R.seen||{},L.seen||{});for(const k in out.seen)if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old';
 out.seenGigs=Object.assign({},R.seenGigs||{},L.seenGigs||{});out.wrapped=Object.assign({},R.wrapped||{},L.wrapped||{});for(const y in out.wrapped)if(del['w:'+y]&&del['w:'+y]>(out.wrapped[y].u||0))delete out.wrapped[y];
-out.plOrd=((R.plOrd||{}).u||0)>((L.plOrd||{}).u||0)?R.plOrd:L.plOrd;out.top100=((R.top100||{}).at||0)>((L.top100||{}).at||0)?R.top100:L.top100;
+out.plOrd=((R.plOrd||{}).u||0)>((L.plOrd||{}).u||0)?R.plOrd:L.plOrd;out.plays=Date.parse((R.plays||{}).until||0)>Date.parse((L.plays||{}).until||0)?R.plays:L.plays;out.top100=((R.top100||{}).at||0)>((L.top100||{}).at||0)?R.top100:L.top100;
 out.prioDone=[...new Set([...(R.prioDone||[]),...(L.prioDone||[])])];
 const sl=L.settings||{},sr=R.settings||{};out.settings={};for(const k of new Set([...Object.keys(sr),...Object.keys(sl)]))out.settings[k]=sl[k]||sr[k]||'';
 /* un Client ID di Spotify non valido (es. riempito dal browser) non vince mai su quello buono */
@@ -2224,7 +2237,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();t100Update().catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000)},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
