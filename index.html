@@ -668,7 +668,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.85';
+const VER='2.86';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -994,6 +994,8 @@ A.L.forEach(put);Object.values((S.plays||{}).add||{}).forEach(put);const L=[...M
 const old=new Map(((S.top100||{}).L||[]).map(x=>[x.u,x.img]));const need=L.filter(x=>!old.get(x.u)).map(x=>x.u.split(':').pop());
 if(need.length&&!spBlocked()){try{const tok=await spToken();for(let i=0;i<need.length;i+=50){const r=await fetch('https://api.spotify.com/v1/tracks?market=IT&ids='+need.slice(i,i+50).join(','),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)break;const j=await r.json();(j.tracks||[]).forEach(t=>{if(t)old.set(t.uri,(t.album?.images||[])[1]?.url||(t.album?.images||[])[0]?.url||'')})}}catch(e){}}
 L.forEach(x=>x.img=old.get(x.u)||'');return L}
+/* 2.86: anche se OutLoud! resta aperta in background, quando torni a guardarla conta i nuovi ascolti (al massimo una volta ogni 30 minuti) */
+let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{})}});
 let t100Busy=false;
 async function t100Update(force=false){if(t100Busy||!K.spRef||spBlocked())return false;const T=S.top100||{};if(!force&&Date.now()-(T.at||0)<7*DAY)return false;t100Busy=true;
 try{await playsPoll().catch(()=>{});const H=await t100Hist();const L=H||await t100Fetch();if(L.length<10)return false;const src=H?'h':'s';const prev=T.src===src||!T.src&&src==='s'?(T.L||[]):[];const pk=new Map(prev.map((x,i)=>[t100K(x),i]));const nk=new Set(L.map(t100K));
