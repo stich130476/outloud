@@ -668,7 +668,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.87';
+const VER='2.88';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -976,7 +976,8 @@ if(!U.length)return;const body=JSON.stringify({items:U.map(uri=>({uri})),tracks:
 let wrNull=0;
 
 /* 2.70: «I miei 100» — i 100 brani più ascoltati secondo Spotify, aggiornati ogni settimana, con entrati e usciti */
-const t100K=t=>norm(baseTitle(t.t))+'|'+norm((t.a||'').split(', ')[0]);
+/* 2.88: titoli in alfabeti non latini (cinese, giapponese…) non vengono più confusi tra loro */
+const t1N=x=>norm(x)||String(x||'').toLowerCase().replace(/\s+/g,'');const t100K=t=>t1N(baseTitle(t.t))+'|'+t1N((t.a||'').split(', ')[0]);
 async function t100Fetch(){const tok=await spToken();if(!tok)throw new Error('Collega Spotify nelle Impostazioni');const H={Authorization:'Bearer '+tok};const L=[];
 for(const off of[0,49]){const r=await fetch(`https://api.spotify.com/v1/me/top/tracks?time_range=long_term&limit=50&offset=${off}`,{headers:H});if(!r.ok){if(off)break;throw new Error('Spotify '+r.status)}const j=await r.json();
 (j.items||[]).forEach(t=>{if(t&&t.name&&t.uri&&!L.some(x=>x.u===t.uri))L.push({t:t.name,a:(t.artists||[]).map(x=>x.name).join(', '),u:t.uri,img:(t.album?.images||[])[1]?.url||(t.album?.images||[])[0]?.url||''})});if((j.items||[]).length<50)break}
