@@ -674,7 +674,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.90';
+const VER='2.91';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2226,7 +2226,9 @@ app.innerHTML=`<a class="iconbtn back" href="#home">${I.back}</a><div style="pad
 <button class="btn sm ghost" onclick="saveSet();toast('Salvato')">Salva</button></div>
 <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Sincronizzazione</h3><p class="small muted" style="line-height:1.5">Come per Visto!: i dati restano nel repository privato su GitHub e si allineano tra iPhone, iPad e PC.</p>
 <div class="field"><label>Utente GitHub</label><input id="ghu" name="ol-gh-user" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(K.ghUser)}"></div><div class="field"><label>Repository privato</label><input id="ghr" name="ol-gh-repo" autocomplete="off" data-lpignore="true" spellcheck="false" value="${esc(K.ghRepo)}"></div><div class="field"><label>Token</label><input id="ght" type="text" name="ol-gh-token" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore style="-webkit-text-security:disc" value="${esc(K.gh)}" placeholder="github_pat_…"></div>
-<button class="btn sm" onclick="saveSet();doSync()">Salva e sincronizza</button></div>
+<button class="btn sm" onclick="saveSet();doSync()">Salva e sincronizza</button>
+<div style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)"><b>Collega un altro dispositivo</b><p class="small muted" style="line-height:1.5;margin:6px 0 12px">Copia le chiavi dove OutLoud! è già collegata e incollale su quello nuovo: ritrovi tutto. Spotify si collega a parte.</p>
+<div class="row" style="gap:8px;flex-wrap:wrap">${K.gh?'<button class="btn sm ghost" onclick="copiaChiavi()">📋 Copia le chiavi</button>':''}<button class="btn sm${K.gh?' ghost':''}" onclick="incollaChiavi()">📥 Incolla le chiavi</button></div></div></div>
 <div class="card" style="margin-top:14px"><h3 style="font-size:19px">Notifiche e aspetto</h3>
 <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:10px">${!('PushManager'in window)?'<span class="pill">Apri OutLoud! dall\'icona sulla Home per le notifiche</span>':(perm==='granted'&&K.pushOn)?'<span class="pill">🔔 Attive anche ad app chiusa ✓</span> <button class="btn sm ghost" onclick="askNotif()">Riattiva</button>':'<button class="btn sm" onclick="askNotif()">🔔 Attiva le notifiche</button>'}</div><p class="small muted" style="line-height:1.5;margin:10px 0 0">Nuovi dischi, singoli e raccolte, e concerti in Italia: due controlli al giorno (verso le 8 e le 18), anche ad app chiusa. Per i gruppi prioritari una notifica per ogni uscita.</p><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px">
 <div class="tabs" style="margin:4px 0;flex-basis:100%">${[['dark','Sera'],['day','Giorno'],['auto','Automatico']].map(([k,l])=>`<button class="tab ${K.theme===k?'on':''}" onclick="setTheme('${k}')">${l}</button>`).join('')}${K.theme==='auto'?(()=>{const t=sunTimes(),f=x=>x.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});return `<span class="small muted" style="align-self:center;margin-left:8px">Giorno dall'alba (${f(t.rise)}) al tramonto (${f(t.set)})</span>`})():''}</div><button class="btn sm ghost" onclick="checkNews(true);go('home')">Controlla novità ora</button></div></div>
@@ -2244,6 +2246,19 @@ if(n&&n!==homeLoc().n){try{const j=await (await fetch(`https://geocoding-api.ope
 if(g){S.settings.hname=g.name;S.settings.hlat=String(g.latitude);S.settings.hlon=String(g.longitude);toast('Casa: '+g.name+(g.admin2?' ('+g.admin2+')':''))}else toast('Località non trovata: resto su '+homeLoc().n)}catch(e){toast('Non riesco a cercare la località adesso')}}save()};
 window.saveSet=()=>{S.settings.lf=($('#lf')?.value||'').trim();S.settings.yt=($('#yt')?.value||'').trim();{const v=$('#sp').value.trim();if(/^[0-9a-f]{32}$/i.test(v))S.settings.sp=v;else if(v&&v!==S.settings.sp)toast('Client ID di Spotify non valido: tengo quello di prima')}S.settings.tm=$('#tm').value.trim();K.ghUser=$('#ghu').value.trim()||OWNER_DEFAULT;K.ghRepo=$('#ghr').value.trim()||'outloud-dati';{const v=$('#ght').value.trim();if(!v||/^(github_pat_|ghp_|gho_|ghs_)/.test(v))K.gh=v;else if(v!==K.gh)toast('Token GitHub non valido: tengo quello di prima')}saveKeys();save(false,false)};
 window.doSync=async()=>{if(!K.gh)return toast('Inserisci il token');try{const r=await syncNow();toast(r==='pulled'?'Dati scaricati da GitHub':r==='pushed'?'Dati salvati su GitHub':'Già allineato')}catch(e){toast('Errore: '+e.message)}};
+/* 2.91: trasloco delle chiavi tra dispositivi, come in Visto! */
+window.copiaChiavi=async()=>{if(!K.gh)return toast('Prima collega la sincronizzazione');
+try{await navigator.clipboard.writeText('OUTLOUD1:'+btoa(unescape(encodeURIComponent(JSON.stringify({u:K.ghUser,r:K.ghRepo,t:K.gh})))));toast('📋 Chiavi copiate: ora incollale sull\'altro dispositivo')}catch(e){toast('Non riesco a copiare: riprova')}};
+window.incollaChiavi=async()=>{let t='';try{t=(await navigator.clipboard.readText()||'').trim()}catch(e){}
+if(t.startsWith('VISTO1:'))return toast('Queste sono le chiavi di Visto!: copia quelle di OutLoud!');
+if(!t.startsWith('OUTLOUD1:'))return toast('Negli appunti non ci sono le chiavi di OutLoud!: copiale prima dall\'altro dispositivo');
+let c;try{c=JSON.parse(decodeURIComponent(escape(atob(t.slice(9)))))}catch(e){}
+if(!c||!c.t)return toast('Le chiavi copiate non sono leggibili');
+const old={gh:K.gh,ghUser:K.ghUser,ghRepo:K.ghRepo};toast('Ritrovo i tuoi dati…');
+Object.assign(K,{gh:c.t,ghUser:c.u||OWNER_DEFAULT,ghRepo:c.r||'outloud-dati'});
+/* prima si controlla che i dati ci siano davvero: se qualcosa non va si torna com'era e non si scrive nulla */
+try{if(!(await ghGet()).data)throw new Error('dati non trovati');await syncNow();saveKeys();render();toast('✅ Fatto! Hai ritrovato tutto')}
+catch(e){Object.assign(K,old);saveKeys();toast('Errore: '+e.message)}};
 const VAPID='BP94QoFVHO0nUnKtTUGKI0nVdN95HYz9xjON5Cs-rGJEqscO7TQ32umJ4hRK_hClpVincDoO3zmeFq34pRWehJk';
 const devName=()=>/iPad/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))?'iPad':/iPhone/.test(navigator.userAgent)?'iPhone':'computer';
 const b64u=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
