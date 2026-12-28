@@ -665,6 +665,14 @@ body.day .band .lo-loud{background-image:linear-gradient(100deg,#5e430f 0%,#9469
 @media(min-width:800px){.crowd{height:74px}}
 body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17,#a8761c 50%,#6b4f17)}
 .band.shf>.top:last-child{margin-bottom:0;padding-bottom:18px}
+/* 2.92: computer — sera calda (bordeaux scuro al posto del quasi nero) e playlist su due colonne; iPhone e iPad restano come prima */
+@media(min-width:1200px) and (hover:hover) and (pointer:fine){
+body:not(.day){--bg:#2a1820;--bg2:#36212a;--card:rgba(255,236,214,.075);--card2:rgba(255,236,214,.12);--line:rgba(255,226,190,.16);--mu:#c3b6a6;--gold:#e2bf76;--glass:rgba(48,30,37,.7);--band1:#7a2540;--band2:#4a1828;--veil:42,24,32;--raise:0 1px 0 rgba(255,240,220,.1) inset,0 10px 24px rgba(0,0,0,.26)}
+html:has(body:not(.day)){background:#2a1820}
+body:not(.day) #intro{background:#241419}
+body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0%,rgba(36,20,25,.12) 25%,rgba(36,20,25,.76) 50%,#241419 66%)!important}
+.pbb:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}.pbb>:not(.plcard){grid-column:1/-1}.pbb>.plcard{margin:0}.pbb>.plcard:only-of-type{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -674,7 +682,7 @@ body.day nav.bn .nbrand .lo-loud{background-image:linear-gradient(100deg,#6b4f17
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.91';
+const VER='2.92';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -710,6 +718,8 @@ function blank(){return{v:1,updatedAt:0,artists:{},albums:{},seen:{},diary:[],wr
 let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){S=blank()}
 let K;try{K=Object.assign({gh:'',ghUser:OWNER_DEFAULT,ghRepo:'outloud-dati',theme:'dark'},JSON.parse(localStorage.getItem(LK)||'{}'))}catch(e){K={gh:'',ghUser:OWNER_DEFAULT,ghRepo:'outloud-dati',theme:'dark'}}
 function saveKeys(){localStorage.setItem(LK,JSON.stringify(K))}
+/* 2.92: sul computer si parte in Automatico (giorno chiaro, sera calda); una volta sola, poi vale la scelta fatta nelle Impostazioni */
+const ISPC=matchMedia('(min-width:1200px) and (hover:hover) and (pointer:fine)');if(ISPC.matches&&!K.thPC){if(K.theme==='dark')K.theme='auto';K.thPC=1;saveKeys()}
 /* diagnosi: gli ultimi errori restano nelle Impostazioni */
 function logErr(m){try{m=String(m||'').slice(0,220);if(!m||/ResizeObserver|Script error/i.test(m))return;const L=K.errLog=(K.errLog||[]);if(L.length&&L[L.length-1].m===m)return;L.push({t:Date.now(),m});K.errLog=L.slice(-20);saveKeys()}catch(e){}}
 addEventListener('error',e=>logErr(e.message+(e.lineno?' (riga '+e.lineno+')':'')));addEventListener('unhandledrejection',e=>logErr('Promessa: '+((e.reason&&e.reason.message)||e.reason)));
@@ -1714,7 +1724,7 @@ return `<div class="bmos ${cls}" aria-hidden="true"><div class="bm">${M.map(u=>`
 function mosHome(){const h=dayHash(today());return mosHTML(wallL.filter(u=>!/\/artist\//.test(u)).slice(0,72).map((u,i)=>[dayHash(u)^h,u]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]))}
 function mosArtists(el){const A=Object.values(S.artists);const L=A.filter(a=>a.prio).concat(A.filter(a=>!a.prio)).slice(0,30);const U=[];L.forEach((a,i)=>artistPhoto(a.name).then(u=>{U[i]=u}).catch(()=>{}));
 let n=0;const go=()=>{const k=U.filter(Boolean).length;if(el&&el.isConnected&&k>=6&&k>n){n=k;el.innerHTML=mosHTML(U)}};[60,700,2500,7000].forEach(t=>setTimeout(go,t))}
-const CROWD=`<svg viewBox="0 0 400 58" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path d="M0 58V38c6-3 9-3 12-4-6-9 1-17 8-17s13 8 8 17c5 1 9 3 13 6l3-24 5-1 1 25c5-5 9-6 13-7-5-9 1-17 8-17s13 9 7 17c7 2 11 4 15 8 4-4 8-6 13-7-6-9 0-18 8-18s14 9 8 18l9 3-2-28 5-1 5 29c3-3 7-5 11-6-5-9 0-16 7-16s12 8 7 16c6 2 9 4 13 7 4-5 9-7 14-8-6-10 0-18 8-18s14 9 8 18c5 1 9 4 12 7l5-29 5 1-3 30c4-3 7-5 11-6-5-9 1-16 8-16s12 8 7 16c6 1 10 4 14 7 3-4 8-6 12-7-5-10 1-18 8-18s14 9 8 18c4 1 8 3 11 5l-1-23 5-1 4 27c4-4 8-6 13-7-5-9 1-17 8-17s13 9 7 17c6 1 10 3 14 6v26z"/></svg>`;
+const CROWD=`<svg viewBox="0 0 354 58" preserveAspectRatio="none" fill="currentColor" aria-hidden="true"><path d="M0 58V38c6-3 9-3 12-4-6-9 1-17 8-17s13 8 8 17c5 1 9 3 13 6l3-24 5-1 1 25c5-5 9-6 13-7-5-9 1-17 8-17s13 9 7 17c7 2 11 4 15 8 4-4 8-6 13-7-6-9 0-18 8-18s14 9 8 18l9 3-2-28 5-1 5 29c3-3 7-5 11-6-5-9 0-16 7-16s12 8 7 16c6 2 9 4 13 7 4-5 9-7 14-8-6-10 0-18 8-18s14 9 8 18c5 1 9 4 12 7l5-29 5 1-3 30c4-3 7-5 11-6-5-9 1-16 8-16s12 8 7 16c6 1 10 4 14 7 3-4 8-6 12-7-5-10 1-18 8-18s14 9 8 18c4 1 8 3 11 5l-1-23 5-1 4 27c4-4 8-6 13-7-5-9 1-17 8-17s13 9 7 17c6 1 10 3 14 6v26z"/></svg>`;
 const stageHTML=(h,sub,btn)=>`<div class="band stage"><i class="lt" style="left:2%;transform:rotate(-16deg)"></i><i class="lt" style="left:36%;transform:rotate(5deg)"></i><i class="lt" style="right:4%;transform:rotate(19deg)"></i><div class="crowd">${CROWD.repeat(Math.max(1,Math.round((innerWidth>=1200?innerWidth-220:innerWidth)/480)))}</div><div class="top"><div><h1>${h}</h1><div class="bsub">${sub}</div></div>${btn}</div></div>`;
 /* colore della costina: preso dalla copertina una volta sola, poi ricordato */
 let spC;try{spC=JSON.parse(localStorage.getItem('ol-spc')||'{}')}catch(e){spC={}}let spT;
@@ -2284,7 +2294,7 @@ const utc=m=>{const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()
 return{rise:utc(720-4*(lon+ha)-eq),set:utc(720-4*(lon-ha)-eq)}}
 function isDay(){if(K.theme==='day')return true;if(K.theme!=='auto')return false;const n=new Date(),t=sunTimes(n);return n>=t.rise&&n<t.set}
 setInterval(()=>{if(K.theme==='auto'&&document.body.classList.contains('day')!==isDay())applyTheme()},60000);
-function applyTheme(){document.body.classList.toggle('day',isDay());document.querySelector('meta[name=theme-color]').content=isDay()?'#f5f0e6':'#0a0a0d'}
+function applyTheme(){document.body.classList.toggle('day',isDay());document.querySelector('meta[name=theme-color]').content=isDay()?'#f5f0e6':ISPC.matches?'#2a1820':'#0a0a0d'}
 window.exportData=()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='outloud-backup.json';a.click()};
 window.importData=async inp=>{try{const d=JSON.parse(await inp.files[0].text());S=Object.assign(blank(),d);save();toast('Backup ripristinato');render()}catch(e){toast('File non valido')}};
 window.checkNews=checkNews;window.go=go;window.I=I;
