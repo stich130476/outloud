@@ -682,7 +682,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.97';
+const VER='2.98';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2229,7 +2229,7 @@ for(const k in del){const o=(L.del||{})[k]||0,r=(R.del||{})[k]||0;del[k]=Math.ma
 const mm=(a,b,pre)=>{const o={};for(const k of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){const x=(a||{})[k],y=(b||{})[k];const w=!x?y:!y?x:((x.u||0)>=(y.u||0)?x:y);if(del[pre+k]&&del[pre+k]>(w.u||w.addedAt||0))continue;o[k]=w}return o};
 out.artists=mm(L.artists,R.artists,'a:');out.albums=mm(L.albums,R.albums,'b:');out.wrHide=mm(L.wrHide,R.wrHide,'h:');out.pls=mm(L.pls,R.pls,'p:');out.plHide=mm(L.plHide,R.plHide,'q:');out.going=mm(L.going,R.going,'g:');
 const dm={};[...(R.diary||[]),...(L.diary||[])].forEach(c=>{const p=dm[c.id];if(!p||(c.u||0)>=(p.u||0))dm[c.id]=c});out.diary=Object.values(dm).filter(c=>!(del['c:'+c.id]&&del['c:'+c.id]>(c.u||0)));
-out.seen=Object.assign({},R.seen||{},L.seen||{});for(const k in out.seen)if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old';
+out.seen=Object.assign({},R.seen||{},L.seen||{});Object.keys(out.seen).forEach(k=>{if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old'});/* 2.98: «visto» su un dispositivo vale per tutti */for(const k in out.seen)if((R.seen||{})[k]==='old'||(L.seen||{})[k]==='old')out.seen[k]='old';
 out.seenGigs=Object.assign({},R.seenGigs||{},L.seenGigs||{});out.wrapped=Object.assign({},R.wrapped||{},L.wrapped||{});for(const y in out.wrapped)if(del['w:'+y]&&del['w:'+y]>(out.wrapped[y].u||0))delete out.wrapped[y];
 out.plOrd=((R.plOrd||{}).u||0)>((L.plOrd||{}).u||0)?R.plOrd:L.plOrd;out.plays=Date.parse((R.plays||{}).until||0)>Date.parse((L.plays||{}).until||0)?R.plays:L.plays;out.smart=((R.smart||{}).u||0)>((L.smart||{}).u||0)?R.smart:L.smart;out.plBlk=((R.plBlk||{}).u||0)>((L.plBlk||{}).u||0)?R.plBlk:L.plBlk;out.top100=((R.top100||{}).at||0)>((L.top100||{}).at||0)?R.top100:L.top100;
 out.prioDone=[...new Set([...(R.prioDone||[]),...(L.prioDone||[])])];
