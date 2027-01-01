@@ -682,7 +682,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.96';
+const VER='2.97';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1742,7 +1742,8 @@ let shN=12;
 /* i CD del giorno; «Pesca un CD» cambia il seme e rinnova tutta la mensola */
 function shSample(cds){const h=today()+shSeed;return cds.map(x=>[dayHash(h+x[0]+h),x]).sort((a,b)=>a[0]-b[0]).slice(0,shN).map(x=>x[1]).sort((a,b)=>sortName(a[1].a).localeCompare(sortName(b[1].a)))}
 const spHTML=L=>L.map(([id,v])=>{const c=spCol(id);return `<div class="spn${id===shPick?' out':''}" data-id="${id}" title="${esc(v.a+' – '+v.t)}"><i style="background:rgb(${c});color:${spInk(c)}">${esc(v.a)}<em>${esc(v.t)}</em></i></div>`}).join('');
-function shelfTop(cds){const n=Math.max(4,Math.min(cds.length,Math.floor(($('#app').clientWidth-parseFloat(getComputedStyle($('#app')).paddingLeft)*2-(innerWidth<360?164:206))/17)));shN=n;const L=shSample(cds);if(!cds.some(x=>x[0]===shPick))shPick=L[dayHash(today()+shSeed)%L.length][0];
+function shelfTop(cds){const n=Math.max(4,Math.min(cds.length,Math.floor(($('#app').clientWidth-parseFloat(getComputedStyle($('#app')).paddingLeft)*2-(innerWidth<360?164:206))/17)));shN=n;const L=shSample(cds);/* 2.97: il CD in primo piano è lo stesso su iPhone, iPad e computer (prima dipendeva dalla larghezza dello schermo) */
+if(!cds.some(x=>x[0]===shPick)){const h=today()+shSeed;shPick=cds.reduce((b,x)=>{const v=dayHash(h+x[0]+h);return !b||v<b[0]?[v,x[0]]:b},null)[1]}
 return `<div class="cds"><div class="spw" id="spw">${spHTML(L)}</div><div id="cdf"></div></div><div class="plank"></div><div class="cdcap"><div id="cdc"></div><button onclick="cdDraw()">Pesca un CD</button></div>`}
 function cdShow(id){const v=S.albums[id];const f=$('#cdf');if(!v||!f)return;shPick=id;f.innerHTML=`<a class="cdf" href="#album/${id}" aria-label="Apri ${esc(v.t)}"><div class="cdisc"></div><div class="jewel">${coverImg(id,v.a,v.t,500)}</div></a>`;
 $('#cdc').innerHTML=`<b>${esc(v.t)}</b><span>${esc(v.a)}${v.d?' · '+v.d.slice(0,4):''}</span>`;document.querySelectorAll('.spn').forEach(e=>e.classList.toggle('out',e.dataset.id===id))}
