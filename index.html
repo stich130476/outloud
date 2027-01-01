@@ -262,7 +262,8 @@ body.day .lo-loud{background-image:linear-gradient(100deg,#6b4f17 0%,#b88a2e 30%
 #intro .isync .ipulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d6b36a;margin-right:8px;vertical-align:1px;animation:ipulse 1.2s ease-in-out infinite}
 @keyframes ipulse{0%,100%{opacity:.25}50%{opacity:1}}
 body.day #intro .isync{color:#6f695e}body.day #intro .isync b,body.day #intro .isync .ilink{color:#7d5e1c}
-#intro .istats{margin-top:18px;color:#8f887b;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:0;animation:fadeup .9s 2.1s forwards}
+#intro .inew{border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:var(--gold);font-weight:800;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:3px}
+.istats{margin-top:18px;color:#8f887b;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;opacity:0;animation:fadeup .9s 2.1s forwards}
 #intro .ctr{display:flex;flex-direction:column;align-items:center;position:absolute;left:0;right:0;bottom:0;padding:0 24px calc(env(safe-area-inset-bottom) + 48px)}
 #intro .wall{top:38%;min-height:150vmax}
 #intro .vig{background:linear-gradient(180deg,rgba(6,6,8,.25) 0%,rgba(6,6,8,.15) 25%,rgba(6,6,8,.75) 50%,#060608 66%)!important}
@@ -682,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.98';
+const VER='2.99';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2355,7 +2356,10 @@ if(out.length>=20){await idb.set('introPack',out);K.ipAt=Date.now();saveKeys()}}
 /* riempie muro, numeri e messaggio dell'intro; richiamata quando la sincronizzazione porta i dati */
 function introFill(st){const el=$('#intro');if(!el||el.style.display==='none'||el.classList.contains('hide'))return;
 const na=Object.keys(S.artists).length,nc=Object.values(S.albums).filter(v=>v.cd).length,nn=Object.values(S.seen||{}).filter(v=>v==='new').length;
-$('#istats').textContent=na||nc?`${na} artisti · ${nc} CD${nn?' · '+nn+' novità':''}`:'';
+$('#istats').textContent=na||nc?`${na} artisti · ${nc} CD`:'';
+/* 2.99: contate solo le novità vere dei tuoi artisti (non quelle di artisti tolti); toccandole si apre il disco */
+if(na&&nn)newsList().then(n=>{const U=dedupNews(n).filter(x=>S.seen[x.id]==='new'&&x.d<=today()).sort((a,b)=>(isPrio(b.aid)-isPrio(a.aid))||b.d.localeCompare(a.d));const st=$('#istats');if(!U.length||!st)return;
+const b=document.createElement('button');b.className='inew';b.textContent=`${U.length} ${U.length===1?'novità':'novità'} ›`;b.onclick=()=>{(window.introHide||(()=>{}))();location.hash=U.length===1?'#album/'+U[0].id:'#home'};st.append(' · ',b)}).catch(()=>{});
 const urls=$('#wall').classList.contains('on')?[]:IPACK.length>=12?IPACK.slice().sort(()=>Math.random()-.5):introCovers();
 if(urls.length){const rows=5,per=Math.max(innerWidth>800?16:10,Math.min(18,Math.floor(urls.length/rows)));let html='';for(let r=0;r<rows;r++){const seg=[];for(let i=0;i<per;i++)seg.push(urls[(r*per+i)%urls.length]);const imgs=seg.map(u=>`<img src="${esc(u)}" decoding="async" style="opacity:0;transition:opacity .5s" onload="this.style.opacity=1" onerror="this.style.visibility='hidden'" alt="">`).join('');html+=`<div class="wrow ${r%2?'rev':''}" style="animation-duration:${60+r*12}s">${imgs}${imgs}</div>`}
 $('#wall').innerHTML=html;$('#wall').classList.add('on')}
