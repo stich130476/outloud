@@ -682,7 +682,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.95';
+const VER='2.96';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2083,10 +2083,21 @@ try{const tok=await spToken();if(!tok)return 0;const cur=await spPlRead(p.sp,{Au
 let plAutoOn=false;
 async function plAuto(){if(plAutoOn||spBlocked())return;plAutoOn=true;try{await plAuto0()}finally{plAutoOn=false}}
 let spSeen=spBlocked()?0:(K.spUntil||0);setInterval(()=>{if(!K.spUntil||spBlocked()||K.spUntil===spSeen||plAutoOn||document.visibilityState!=='visible')return;spSeen=K.spUntil;plAuto().catch(()=>{})},20000);
-async function plAuto0(){const ids=Object.keys(S.pls||{});ids.sort((a,b)=>(!!S.pls[b].pend)-(!!S.pls[a].pend));for(const pid of ids){if(spBlocked())return;const p=S.pls[pid];if(!p)continue;
+let plDisco=null,plRebuilt=0;
+async function plAuto0(){plRebuilt=0;try{plDisco=await cached('disco-pl',6*3600e3,()=>ghFile('discografie.json'))}catch(e){plDisco=null}
+const ids=Object.keys(S.pls||{});ids.sort((a,b)=>(!!S.pls[b].pend)-(!!S.pls[a].pend)||Math.max((K.plDay||{})[a]||0,S.pls[a].day||0)-Math.max((K.plDay||{})[b]||0,S.pls[b].day||0));for(const pid of ids){if(spBlocked())return;const p=S.pls[pid];if(!p)continue;
 /* playlist preparata da Claude (pend): la crea qui, al primo avvio con Spotify collegato */
 if(p.pend&&!p.sp){if(!K.spRef||!K.spOk2)continue;try{toast(`Preparo la playlist di ${p.a}…`);await plBuild(pid);if(await plSync(pid,()=>{},true)){delete p.pend;p.u=Date.now();save();plMsg(`La playlist di ${p.a} è pronta, anche su Spotify`);if(location.hash.startsWith('#collezione'))render()}}catch(e){}continue}
-if(!p.sp)continue;await plCheck(pid);K.plDay=K.plDay||{};if(Date.now()-(K.plDay[pid]||0)<20*3600e3)continue;K.plDay[pid]=Date.now();saveKeys();
+if(!p.sp)continue;
+/* 2.96: meno richieste a Spotify, stessa precisione.
+   - il controllo «hai tolto un brano su Spotify?» al massimo ogni 6 ore per playlist e dispositivo;
+   - la ricostruzione completa si fa solo se l'artista ha un'uscita nuova dall'ultima volta (lo dice la discografia del server), altrimenti una volta a settimana;
+   - la data della ricostruzione è condivisa tra iPhone, iPad e computer: la fa uno solo;
+   - al massimo 2 ricostruzioni per apertura, partendo dalla più vecchia. */
+K.plChk=K.plChk||{};if(Date.now()-(K.plChk[pid]||0)>6*3600e3){await plCheck(pid);K.plChk[pid]=Date.now();saveKeys()}
+K.plDay=K.plDay||{};const last=Math.max(K.plDay[pid]||0,p.day||0);const lastD=new Date(last).toISOString().slice(0,10);
+const nuovo=((plDisco&&plDisco.a&&plDisco.a[p.aid])||[]).some(r=>(r[2]||'')>=lastD&&(r[2]||'')<=new Date().toISOString().slice(0,10));
+if(Date.now()-last<20*3600e3||(!nuovo&&Date.now()-last<7*DAY)||plRebuilt>=2)continue;plRebuilt++;K.plDay[pid]=Date.now();p.day=Date.now();saveKeys();save();
 try{const before=new Set((p.tr||[]).map(t=>t.k));await plBuild(pid);const fresh=(p.tr||[]).filter(t=>!before.has(t.k));await plSync(pid,()=>{},true);
 if(p.rep)plMsg(plRepTxt(p));
 if(fresh.length)plMsg(fresh.length===1?`Nuovo brano di ${p.a} nella sua playlist: «${fresh[0].t}»`:`${fresh.length} nuovi brani di ${p.a} nella sua playlist`)}catch(e){}}}
