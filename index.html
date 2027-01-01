@@ -67,8 +67,8 @@ h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em
 .showall{display:block;width:100%;margin-top:14px;padding:11px;border-radius:14px;border:1px solid rgba(214,179,106,.35);color:var(--gold);font-weight:600;font-size:14px}
 .calm{display:flex;align-items:center;gap:14px;padding:16px}.calm b{display:block;font-family:var(--serif);font-weight:400;font-size:19px;margin-bottom:2px}.calmeq{flex:none;opacity:.8}
 .plog{margin-top:12px;display:flex;flex-direction:column;gap:6px}.plrow{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card);font-size:14px;line-height:1.35}.pldot{width:8px;height:8px;border-radius:50%;background:#1ed760;box-shadow:0 0 0 3px rgba(30,215,96,.18)}
-.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.stgrid>div{padding:12px;border-radius:14px;background:var(--bg2)}.stgrid b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;margin-bottom:4px}.stgrid span{font-size:14px;line-height:1.3}.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}.sdot.ok{background:#3fbf7f}.sdot.wa{background:#e2a93b}.sdot.ko{background:#d4554a}
-@media(min-width:700px){.stgrid{grid-template-columns:repeat(4,1fr)}}
+.stgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.stgrid>div:nth-child(5){grid-column:1/-1}.stgrid>div{padding:12px;border-radius:14px;background:var(--bg2)}.stgrid b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:700;margin-bottom:4px}.stgrid span{font-size:14px;line-height:1.3}.sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}.sdot.ok{background:#3fbf7f}.sdot.wa{background:#e2a93b}.sdot.ko{background:#d4554a}
+@media(min-width:700px){.stgrid{grid-template-columns:repeat(5,1fr)}.stgrid>div:nth-child(5){grid-column:auto}}
 .ngrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 12px;margin-top:6px}.ngrid .news{width:auto!important;min-width:0}
 @media(min-width:700px){.ngrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:24px 18px}}
 .news .a{font-size:12px!important}
@@ -682,7 +682,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.94';
+const VER='2.95';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2238,8 +2238,11 @@ const hm=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'short',hour
 const spS=!K.spRef?['ko','Non collegato']:spBlocked()?['wa','In pausa fino alle '+new Date(K.spUntil).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})]:['ok','Collegato'];
 const ntS=perm==='granted'?['ok',K.pushOn?'Attive (anche ad app chiusa)':'Attive']:perm==='denied'?['ko','Bloccate dall\'iPhone']:['wa','Da attivare'];
 const syS=K.gh?['ok','Attiva']:['wa','Solo su questo dispositivo'];const ckS=S.lastCheck?[Date.now()-S.lastCheck<26*3600e3?'ok':'wa',hm(S.lastCheck)]:['wa','Mai'];
+/* 2.95: quando sono stati contati gli ultimi ascolti per le playlist (I miei 100, In ascesa…) */
+const pu=(S.plays||{}).until,pdy=Object.values((S.plays||{}).days||{}).reduce((a,m)=>a+Object.values(m).reduce((x,y)=>x+y,0),0);
+const asS=K.playsScope===0?['ko','Ricollega Spotify']:!pu?['wa','Ancora nessuno']:[Date.now()-Date.parse(pu)<48*3600e3?'ok':'wa','Ultimo '+hm(Date.parse(pu))];
 app.innerHTML=`<a class="iconbtn back" href="#home">${I.back}</a><div style="padding-top:50px"><h1 style="font-size:30px;margin-bottom:18px">Impostazioni</h1>
-<div class="card"><h3 style="font-size:19px">Stato</h3><div class="stgrid">${[['Spotify',spS],['Notifiche',ntS],['Sincronizzazione',syS],['Ultimo controllo',ckS]].map(([l,[c,t]])=>`<div><b>${l}</b><span><i class="sdot ${c}"></i>${esc(t)}</span></div>`).join('')}</div>
+<div class="card"><h3 style="font-size:19px">Stato</h3><div class="stgrid">${[['Spotify',spS],['Notifiche',ntS],['Sincronizzazione',syS],['Ultimo controllo',ckS],['Ascolti contati',asS]].map(([l,[c,t]])=>`<div><b>${l}</b><span><i class="sdot ${c}"></i>${esc(t)}</span></div>`).join('')}</div>
 <details style="margin-top:12px"><summary class="small muted">Diagnosi · versione ${VER}${errs.length?` · ${errs.length} errori recenti`:' · nessun errore'}</summary>${errs.length?`<div class="small" style="margin-top:8px;line-height:1.5">${errs.slice(0,12).map(e=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="muted">${hm(e.t)}</span> · ${esc(e.m)}</div>`).join('')}</div><button class="btn sm ghost" style="margin-top:8px" onclick="K.errLog=[];saveKeys();render()">Svuota</button>`:''}</details></div>
 <div style="height:14px"></div>
 <div class="card"><h3 style="font-size:19px">Spotify</h3><p class="small muted" style="line-height:1.5">Importa gli artisti che segui e quelli che ascolti di più. Redirect URI da usare su Spotify:<br><b style="color:var(--tx);word-break:break-all">${esc(redirectUri())}</b></p>
