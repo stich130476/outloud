@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.00';
+const VER='3.01';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1014,6 +1014,19 @@ A.L.forEach(put);Object.values((S.plays||{}).add||{}).forEach(put);const L=[...M
 const old=new Map(((S.top100||{}).L||[]).map(x=>[x.u,x.img]));const need=L.filter(x=>!old.get(x.u)).map(x=>x.u.split(':').pop());
 if(need.length&&!spBlocked()){try{const tok=await spToken();for(let i=0;i<need.length;i+=50){const r=await fetch('https://api.spotify.com/v1/tracks?market=IT&ids='+need.slice(i,i+50).join(','),{headers:{Authorization:'Bearer '+tok}});if(!r.ok)break;const j=await r.json();(j.tracks||[]).forEach(t=>{if(t)old.set(t.uri,(t.album?.images||[])[1]?.url||(t.album?.images||[])[0]?.url||'')})}}catch(e){}}
 L.forEach(x=>x.img=old.get(x.u)||'');return L}
+/* 3.01: «Preferiti» – fase 1, solo lettura: trova la tua playlist Preferiti, ne legge i brani con calma e salva l'elenco su GitHub (preferiti-analisi.json) per controllare live e doppioni prima di toccare qualcosa */
+async function ghSaveFile(name,obj){const u=`https://api.github.com/repos/${K.ghUser}/${K.ghRepo}/contents/${name}`;let sha;try{const g=await fetch(u+'?t='+Date.now(),{headers:ghH(),cache:'no-store'});if(g.ok)sha=(await g.json()).sha}catch(e){}
+const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin='';for(let i=0;i<bytes.length;i+=8192)bin+=String.fromCharCode(...bytes.subarray(i,i+8192));
+const r=await fetch(u,{method:'PUT',headers:ghH(),body:JSON.stringify({message:'OutLoud! analisi Preferiti',content:btoa(bin),...(sha?{sha}:{})})});return r.ok}
+async function favScan(){if(!K.spRef||!K.gh||spBlocked()||Date.now()-(K.favScanAt||0)<12*3600e3)return;const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok};const nap=ms=>new Promise(ok=>setTimeout(ok,ms));
+const get=async u=>{const r=await fetch(u,{headers:H});if(r.status===429){sp429(r);throw new Error('429')}return r.ok?r.json():null};
+try{const me=await get('https://api.spotify.com/v1/me');const mine=[];let u='https://api.spotify.com/v1/me/playlists?limit=50',n=0;
+while(u&&n<6){const j=await get(u);if(!j)break;(j.items||[]).forEach(p=>{if(p)mine.push({id:p.id,n:p.name,own:(p.owner||{}).id===(me||{}).id,tot:(p.items||p.tracks||{}).total||0,snap:p.snapshot_id})});u=j.next;n++;await nap(400)}
+const C=mine.filter(p=>p.own&&/prefer|favou?rit/i.test(p.n)).slice(0,3),out=[];
+for(const p of C){const L=[];for(const ep of['items','tracks']){let v=`https://api.spotify.com/v1/playlists/${p.id}/${ep}?limit=100`,k=0,ok=false;
+while(v&&k<60){const j=await get(v);if(!j)break;ok=true;(j.items||[]).forEach((x,i)=>{const t=x.item||x.track;L.push(t?[t.uri||'',t.name||'',(t.artists||[]).map(a=>a.name).join(', '),(t.album||{}).name||'',(t.album||{}).release_date||'',(t.album||{}).album_type||'',x.added_at||'',t.duration_ms||0,t.is_local?1:0]:null)});v=j.next;k++;await nap(450)}if(ok)break}
+out.push({...p,L})}
+if(await ghSaveFile('preferiti-analisi.json',{at:new Date().toISOString(),pls:mine.map(({id,n,own,tot})=>({id,n,own,tot})),fav:out})){K.favScanAt=Date.now();saveKeys()}}catch(e){if(e.message!=='429')logErr('Preferiti: '+e.message)}}
 /* 2.86: anche se OutLoud! resta aperta in background, quando torni a guardarla conta i nuovi ascolti (al massimo una volta ogni 30 minuti) */
 let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{})}});
 
@@ -2379,7 +2392,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000)},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favScan().catch(()=>{}),25000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
