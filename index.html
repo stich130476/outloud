@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.15';
+const VER='3.16';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2493,8 +2493,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const sh=[...docume
 const tg=(e.target.tagName||'').toLowerCase();if(tg==='input'||tg==='textarea'||tg==='select'||e.target.isContentEditable)return;
 if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();if(window.introHide)introHide();if(route().v!=='cerca')go('cerca');setTimeout(()=>{const q=document.querySelector('#app input');if(q)q.focus()},150)}});
 
-/* 3.14: nessun suggerimento di indirizzi/contatti di iPhone nei campi di ricerca: a ogni campo nuovo do un nome "da canzone" e tolgo correttore e maiuscole (come il campo «+ Brano» della 1.96, che non li mostra più) */
-const noFill=i=>{if(i.dataset.nf)return;i.dataset.nf=1;i.name='ol-canzone-'+(i.id||Math.random().toString(36).slice(2,7));i.autocomplete='off';i.setAttribute('autocorrect','off');i.setAttribute('autocapitalize','off');i.spellcheck=false;i.setAttribute('enterkeyhint','search');i.setAttribute('data-form-type','other');i.setAttribute('data-lpignore','true');if(/titolo/i.test(i.placeholder))i.placeholder=i.placeholder.replace(/titolo/i,'Canzone')};
+/* 3.16: sui campi di ricerca «one-time-code»: l'iPhone propone solo i codici degli SMS, mai l'indirizzo di casa. 3.14: nessun suggerimento di indirizzi/contatti di iPhone nei campi di ricerca: a ogni campo nuovo do un nome "da canzone" e tolgo correttore e maiuscole (come il campo «+ Brano» della 1.96, che non li mostra più) */
+const noFill=i=>{if(i.dataset.nf)return;i.dataset.nf=1;i.name='ol-canzone-'+(i.id||Math.random().toString(36).slice(2,7));i.setAttribute('autocomplete',i.type==='search'?'one-time-code':'off');i.setAttribute('autocorrect','off');i.setAttribute('autocapitalize','off');i.spellcheck=false;i.setAttribute('enterkeyhint','search');i.setAttribute('data-form-type','other');i.setAttribute('data-lpignore','true');if(/titolo/i.test(i.placeholder))i.placeholder=i.placeholder.replace(/titolo/i,'Canzone')};
 const noFillAll=()=>document.querySelectorAll('input[type=search],input:not([type])').forEach(noFill);new MutationObserver(noFillAll).observe(document.body,{childList:true,subtree:true});
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();favCache().then(f=>{if(f&&route().v==='collezione'&&coltab==='pl')render()}).catch(()=>{});
