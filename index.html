@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.28';
+const VER='3.29';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1039,7 +1039,13 @@ try{const tok=await spToken();if(!tok)return stop(null,'token');const H={Authori
 for(let i=T.del||0;i<T.remove.length;i+=100){const U=T.remove.slice(i,i+100);const body=JSON.stringify({items:U.map(uri=>({uri}))});
 let r=await fetch(B+'items',{method:'DELETE',headers:H,body});if(!r.ok)return stop(r,'togli');T.del=i+U.length;await nap(900)}
 if(T.keep){S.settings.favKeep=[...new Set([...(S.settings.favKeep||[]),...T.keep])];save()}if(T.force)Object.entries(T.force).forEach(([pid,U])=>{const p=(S.pls||{})[pid];if(p){p.force=[...new Set([...(p.force||[]),...U])];p.rv=0;p.day=0;K.plDay=K.plDay||{};K.plDay[pid]=0;saveKeys();p.u=Date.now();save();setTimeout(()=>plAuto().catch(()=>{}),4000)}});
-for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];if(!x.uri&&x.q){const r0=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=20&q='+encodeURIComponent(`track:"${x.q.t}" artist:"${x.q.a}"`),{headers:H});if(r0.status===429)return stop(r0,'cerca');const it=r0.ok?((await r0.json()).tracks?.items||[]):[];const f=it.find(t=>norm(t.name)===norm(x.q.t)&&norm(t.album?.name||'')===norm(x.q.al))||it.find(t=>norm(t.name).startsWith(norm(x.q.t))&&norm(t.album?.name||'').startsWith(norm(x.q.al)));if(!f){logErr('Preferiti: non trovo su Spotify «'+x.q.t+'» da «'+x.q.al+'»');T.rd=k+1;continue}x.uri=f.uri;await nap(400)}
+for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];
+/* 3.29: «best»: cerca su Spotify la versione migliore (studio o live) di un brano con le solite regole; in studio sostituisce quella meno buona già presente */
+if(!x.uri&&x.best){const b=x.best;const r0=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=50&q='+encodeURIComponent(`track:"${b.t}" artist:"${b.a}"`),{headers:H});if(r0.status===429)return stop(r0,'cerca');const it=(r0.ok?((await r0.json()).tracks?.items||[]):[]).filter(t=>(t.artists||[]).some(y=>norm(y.name)===norm(b.a))&&norm(t.name).startsWith(norm(b.t))&&!/remix|demo|acoustic|instrumental|karaoke/i.test(t.name)&&(!!b.live===favIsLive({t:t.name,al:t.album?.name||''})));
+const sc=t=>{const nm=t.name+' '+(t.album?.name||'');return (/remaster/i.test(nm)?100:0)+(t.album?.album_type==='album'?40:t.album?.album_type==='single'?15:5)-(/deluxe|anniversary|collector|edition|expanded|special|super/i.test(nm)?10:0)-(/\bmono\b/i.test(nm)?20:0)-(/best of|greatest|hits|collection|anthology|very best|permanent record/i.test(t.album?.name||'')?30:0)};
+const f=it.sort((p,q)=>sc(q)-sc(p))[0];if(!f){logErr('Preferiti: non trovo su Spotify «'+b.t+'»'+(b.live?' live':''));T.rd=k+1;continue}x.uri=f.uri;if(b.live)x.keep=1;
+const F0=(await favCache())||{L:[]};if(!b.live){const old=F0.L.filter(y=>y.u!==f.uri&&norm(baseTitle(y.t))===norm(b.t)&&norm(y.a.split(', ')[0])===norm(b.a)&&!favIsLive(y));for(const o of old){await fetch(B+'items',{method:'DELETE',headers:H,body:JSON.stringify({items:[{uri:o.u}]})});await nap(400)}}await nap(400)}
+if(!x.uri&&x.q){const r0=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=20&q='+encodeURIComponent(`track:"${x.q.t}" artist:"${x.q.a}"`),{headers:H});if(r0.status===429)return stop(r0,'cerca');const it=r0.ok?((await r0.json()).tracks?.items||[]):[];const f=it.find(t=>norm(t.name)===norm(x.q.t)&&norm(t.album?.name||'')===norm(x.q.al))||it.find(t=>norm(t.name).startsWith(norm(x.q.t))&&norm(t.album?.name||'').startsWith(norm(x.q.al)));if(!f){logErr('Preferiti: non trovo su Spotify «'+x.q.t+'» da «'+x.q.al+'»');T.rd=k+1;continue}x.uri=f.uri;await nap(400)}
 /* 3.28: la versione trovata va anche nella playlist d'artista indicata (come scelta tua) */
 if(x.force){const p=(S.pls||{})[x.force];if(p){p.force=[...new Set([...(p.force||[]),x.uri])];p.rv=0;p.day=0;K.plDay=K.plDay||{};K.plDay[x.force]=0;saveKeys();p.u=Date.now();save()}}if(x.keep||x.force){S.settings.favKeep=[...new Set([...(S.settings.favKeep||[]),x.uri])];save()}
 if(((await favCache())||{L:[]}).L.some(y=>y.u===x.uri)){T.rd=k+1;continue}const body=JSON.stringify(x.pos==null?{uris:[x.uri]}:{uris:[x.uri],position:x.pos});
