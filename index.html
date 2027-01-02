@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.13';
+const VER='3.14';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1074,7 +1074,7 @@ if(!id){let u='https://api.spotify.com/v1/me/playlists?limit=50',n=0;while(u&&n<
 if(!id){const body=JSON.stringify({name,description:desc+' Creata con OutLoud!',public:false});let r=await fetch('https://api.spotify.com/v1/me/playlists',{method:'POST',headers:H,body});if(!r.ok){const me=await (await fetch('https://api.spotify.com/v1/me',{headers:H})).json();r=await fetch(`https://api.spotify.com/v1/users/${me.id}/playlists`,{method:'POST',headers:H,body})}if(!r.ok)throw new Error('Spotify '+r.status+' (creazione)');id=(await r.json()).id}
 if(S.settings[sk]!==id){S.settings[sk]=id;save()}const body=JSON.stringify({uris:uris.slice(0,100)});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'PUT',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'PUT',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiornamento)')}
 /* Ossessioni: brani aggiunti a mano */
-window.smAdd=function(){const sh=sheet(`<h1 style="font-size:28px;margin:0 0 10px">Aggiungi alle Ossessioni</h1><div class="sbox">${I.search}<input id="sma" type="search" placeholder="Titolo o artista" autocomplete="off"></div><div id="smr" style="margin-top:10px"></div>`);const inp=$('#sma',sh);let tm;inp.focus();
+window.smAdd=function(){const sh=sheet(`<h1 style="font-size:28px;margin:0 0 10px">Aggiungi alle Ossessioni</h1><div class="sbox">${I.search}<input id="sma" type="search" placeholder="Canzone o artista" autocomplete="off"></div><div id="smr" style="margin-top:10px"></div>`);const inp=$('#sma',sh);let tm;inp.focus();
 inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim();const box=$('#smr',sh);if(q.length<2){box.innerHTML='';return}if(spBlocked()){box.innerHTML='<p class="muted">Spotify è in pausa: riprova più tardi.</p>';return}
 try{const tok=await spToken();const r=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=10&q='+encodeURIComponent(q),{headers:{Authorization:'Bearer '+tok}});const j=await r.json();const T=(j.tracks?.items||[]);
 box.innerHTML=T.map((t,i)=>`<button class="trk" data-i="${i}" style="width:100%;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer"><div style="width:44px;height:44px;border-radius:7px;overflow:hidden;flex:none"><div class="wtile ok" style="background-image:url('${esc((t.album?.images||[])[2]?.url||(t.album?.images||[])[0]?.url||'')}')"></div></div><span class="tt">${esc(t.name)}<br><span class="small muted">${esc((t.artists||[]).map(a=>a.name).join(', '))}</span></span></button>`).join('')||'<p class="muted">Nessun brano trovato.</p>';
@@ -1153,7 +1153,7 @@ window.favDel=function(u){const x=((FAV||{}).L||[]).find(y=>y.u===u);if(!x)retur
 $('#fdn',c).onclick=()=>c.remove();$('#fdy',c).onclick=async()=>{c.remove();if(spBlocked())return toast(spWait());try{const tok=await spToken();const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const body=JSON.stringify({items:[{uri:u}]});const B=`https://api.spotify.com/v1/playlists/${FAV.id}/`;
 let r=await fetch(B+'items',{method:'DELETE',headers:H,body});if(r.status===429){sp429(r);return toast(spWait())}if(!r.ok)throw new Error('Spotify '+r.status);
 const j=await r.json().catch(()=>({}));FAV={...FAV,L:FAV.L.filter(y=>y.u!==u),snap:j.snapshot_id||FAV.snap};await idb.set('fav',FAV);favList();toast('Tolto da Preferiti: «'+x.t+'»')}catch(e){toast('Non riuscito: '+e.message)}}};
-window.favAdd=function(){const sh=sheet(`<h1 style="font-size:28px;margin:0 0 10px">Aggiungi a Preferiti</h1><div class="sbox">${I.search}<input id="fva" type="search" placeholder="Titolo o artista" autocomplete="off"></div><div id="fvr" style="margin-top:10px"></div>`);const inp=$('#fva',sh);let tm;inp.focus();
+window.favAdd=function(){const sh=sheet(`<h1 style="font-size:28px;margin:0 0 10px">Aggiungi a Preferiti</h1><div class="sbox">${I.search}<input id="fva" type="search" placeholder="Canzone o artista" autocomplete="off"></div><div id="fvr" style="margin-top:10px"></div>`);const inp=$('#fva',sh);let tm;inp.focus();
 inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(async()=>{const q=inp.value.trim();const box=$('#fvr',sh);if(q.length<2){box.innerHTML='';return}if(spBlocked()){box.innerHTML='<p class="muted">'+esc(spWait())+'</p>';return}
 try{const tok=await spToken();const r=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=10&q='+encodeURIComponent(q),{headers:{Authorization:'Bearer '+tok}});if(r.status===429){sp429(r);box.innerHTML='<p class="muted">'+esc(spWait())+'</p>';return}const j=await r.json();const T=(j.tracks?.items||[]);
 box.innerHTML=T.map((t,i)=>`<button class="trk" data-i="${i}" style="width:100%;border:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer"><div style="width:44px;height:44px;border-radius:7px;overflow:hidden;flex:none"><div class="wtile ok" style="background-image:url('${esc((t.album?.images||[])[2]?.url||(t.album?.images||[])[0]?.url||'')}')"></div></div><span class="tt">${esc(t.name)}<br><span class="small muted">${esc((t.artists||[])[0]?.name||'')} · ${esc(t.album?.name||'')}</span></span></button>`).join('')||'<p class="muted">Nessun brano trovato.</p>';
@@ -2493,6 +2493,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const sh=[...docume
 const tg=(e.target.tagName||'').toLowerCase();if(tg==='input'||tg==='textarea'||tg==='select'||e.target.isContentEditable)return;
 if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDefault();if(window.introHide)introHide();if(route().v!=='cerca')go('cerca');setTimeout(()=>{const q=document.querySelector('#app input');if(q)q.focus()},150)}});
 
+/* 3.14: nessun suggerimento di indirizzi/contatti di iPhone nei campi di ricerca: a ogni campo nuovo do un nome "da canzone" e tolgo correttore e maiuscole (come il campo «+ Brano» della 1.96, che non li mostra più) */
+const noFill=i=>{if(i.dataset.nf)return;i.dataset.nf=1;i.name='ol-canzone-'+(i.id||Math.random().toString(36).slice(2,7));i.autocomplete='off';i.setAttribute('autocorrect','off');i.setAttribute('autocapitalize','off');i.spellcheck=false;i.setAttribute('enterkeyhint','search');i.setAttribute('data-form-type','other');i.setAttribute('data-lpignore','true');if(/titolo/i.test(i.placeholder))i.placeholder=i.placeholder.replace(/titolo/i,'Canzone')};
+const noFillAll=()=>document.querySelectorAll('input[type=search],input:not([type])').forEach(noFill);new MutationObserver(noFillAll).observe(document.body,{childList:true,subtree:true});
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();favCache().then(f=>{if(f&&route().v==='collezione'&&coltab==='pl')render()}).catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
