@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.25';
+const VER='3.26';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1038,10 +1038,12 @@ const nap=ms=>new Promise(ok=>setTimeout(ok,ms));const stop=async(r,what)=>{let 
 try{const tok=await spToken();if(!tok)return stop(null,'token');const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const B=`https://api.spotify.com/v1/playlists/${T.pl}/`;
 for(let i=T.del||0;i<T.remove.length;i+=100){const U=T.remove.slice(i,i+100);const body=JSON.stringify({items:U.map(uri=>({uri}))});
 let r=await fetch(B+'items',{method:'DELETE',headers:H,body});if(!r.ok)return stop(r,'togli');T.del=i+U.length;await nap(900)}
-for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];const body=JSON.stringify({uris:[x.uri],position:x.pos});
+if(T.keep){S.settings.favKeep=[...new Set([...(S.settings.favKeep||[]),...T.keep])];save()}if(T.force)Object.entries(T.force).forEach(([pid,U])=>{const p=(S.pls||{})[pid];if(p){p.force=[...new Set([...(p.force||[]),...U])];p.rv=0;p.u=Date.now();save()}});
+for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];if(!x.uri&&x.q){const r0=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=20&q='+encodeURIComponent(`track:"${x.q.t}" artist:"${x.q.a}"`),{headers:H});if(r0.status===429)return stop(r0,'cerca');const it=r0.ok?((await r0.json()).tracks?.items||[]):[];const f=it.find(t=>norm(t.name)===norm(x.q.t)&&norm(t.album?.name||'')===norm(x.q.al))||it.find(t=>norm(t.name).startsWith(norm(x.q.t))&&norm(t.album?.name||'').startsWith(norm(x.q.al)));if(!f){logErr('Preferiti: non trovo su Spotify «'+x.q.t+'» da «'+x.q.al+'»');T.rd=k+1;continue}x.uri=f.uri;await nap(400)}
+if(((await favCache())||{L:[]}).L.some(y=>y.u===x.uri)){T.rd=k+1;continue}const body=JSON.stringify(x.pos==null?{uris:[x.uri]}:{uris:[x.uri],position:x.pos});
 let r=await fetch(B+'items',{method:'POST',headers:H,body});if(!r.ok)return stop(r,'rimetti');T.rd=k+1;await nap(700)}
 T.state='done';T.doneAt=new Date().toISOString();await ghSaveFile('preferiti-pulizia.json',T);if(S.settings.favPl!==T.pl){S.settings.favPl=T.pl;save()}
-plMsg(`Preferiti · pulizia fatta: tolti ${T.before-T.after} ${T.why?'('+T.why+')':'tra live e doppioni'}, ora i brani sono ${T.after}`)}catch(e){await stop(null,e.message)}}
+plMsg(T.msg||`Preferiti · pulizia fatta: tolti ${T.before-T.after} ${T.why?'('+T.why+')':'tra live e doppioni'}, ora i brani sono ${T.after}`);if(T.readd&&T.readd.length)favSync(true).catch(()=>{})}catch(e){await stop(null,e.message)}}
 /* 2.86: anche se OutLoud! resta aperta in background, quando torni a guardarla conta i nuovi ascolti (al massimo una volta ogni 30 minuti) */
 let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{});favClean().catch(()=>{}).then(()=>favSync()).catch(()=>{})}});
 
@@ -2242,7 +2244,7 @@ if(!r.ok)throw new Error('Spotify '+r.status+' (creazione)');id=(await r.json())
 say('Controllo la playlist…');const cur=await spPlRead(id,H,pid);if(!cur)throw new Error('Spotify non risponde, riprova tra poco');
 const ours=new Set((K.plSp||{})[pid]||[]);plDetect(pid,new Set(cur.map(x=>x.k)));
 const want=plTracks(pid),wk=new Set(want.map(t=>t.k)),seen={},del=[],W={},rep=[];want.forEach((t,i)=>{W[t.k]=t;t._i=i});
-const FORCE=new Set(p.force||[]);cur.forEach(x=>{if(FORCE.has(x.uri))return;if(!wk.has(x.k)&&(ours.has(x.k)||(p.tr||[]).some(t=>t.k===x.k))){del.push(x.uri);return}
+const FORCE=new Set(p.force||[]),WU=new Set(want.map(t=>t.u));cur.forEach(x=>{if(FORCE.has(x.uri)&&!WU.has(x.uri))return;if(!wk.has(x.k)&&(ours.has(x.k)||(p.tr||[]).some(t=>t.k===x.k))){del.push(x.uri);return}
 if(W[x.k]&&x.uri!==W[x.k].u&&!cur.some(y=>y.uri===W[x.k].u&&y!==x)){del.push(x.uri);if(!rep.includes(W[x.k]))rep.push(W[x.k]);return}
 if(W[x.k]&&x.uri!==W[x.k].u){del.push(x.uri);return}
 if(seen[x.k]&&seen[x.k]!==x.uri)del.push(x.uri);else seen[x.k]=x.uri});
@@ -2253,6 +2255,8 @@ if(addT.length){say(`Aggiungo ${addT.length} brani…`);const Rk=cur.filter(x=>!
 for(const t of addT){const pos=Rk.filter(i=>i<t._i).length;if(pos>=Rk.length||tail.length){tail.push(t.u);Rk.push(t._i);continue}
 const body=JSON.stringify({uris:[t.u],position:pos});let r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:H,body});if(!r.ok)r=await fetch(`https://api.spotify.com/v1/playlists/${id}/tracks`,{method:'POST',headers:H,body});if(!r.ok)throw new Error('Spotify '+r.status+' (aggiunta brani)');Rk.splice(pos,0,t._i)}
 if(tail.length)await spPlAdd(id,H,tail)}
+/* 3.26: le versioni scelte da te (force) che non sono ancora nella playlist vengono aggiunte in fondo */
+{const missF=[...FORCE].filter(u=>!cur.some(x=>x.uri===u)&&!WU.has(u));if(missF.length){say('Aggiungo le versioni scelte da te…');await spPlAdd(id,H,missF)}}
 /* ordine per anno di nascita dei dischi: se su Spotify è diverso, lo rimette in fila */
 try{const now=await spPlRead(id,H,pid);if(now){const seq=now.filter(x=>wk.has(x.k)).map(x=>x.k).join('|'),ws=want.map(t=>t.k).join('|');
 if(seq!==ws&&now.length<=1000){say('Rimetto i brani in ordine di uscita…');const extra=now.filter(x=>!wk.has(x.k)).map(x=>x.uri);const U=[...want.map(t=>t.u),...extra];
