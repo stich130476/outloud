@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='2.99';
+const VER='3.00';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1002,8 +1002,9 @@ return L.slice(0,100)}
 /* 2.85: «I miei 100» di sempre — cronologia completa di Spotify dal 2013 (ascolti.json) + i nuovi ascolti che l'app conta da sola */
 let ASC=null;async function ascLoad(){if(ASC)return ASC;try{ASC=await cached('ascolti3',6*3600e3,()=>ghFile('ascolti.json'))}catch(e){}return ASC}
 async function playsPoll(){if(!K.spRef||spBlocked())return;const A=await ascLoad();if(!A)return;const P=S.plays||{};const until=Math.max(Date.parse(P.until||0)||0,Date.parse(A.until)||0);const tok=await spToken();if(!tok)return;
-const r=await fetch(`https://api.spotify.com/v1/me/player/recently-played?limit=50&after=${until}`,{headers:{Authorization:'Bearer '+tok}});
-if(r.status===401||r.status===403){if(K.playsScope!==0){K.playsScope=0;saveKeys()}return}if(!r.ok)return;if(K.playsScope!==1){K.playsScope=1;saveKeys()}
+/* 3.00: niente cursore «after» (Spotify a volte risponde vuoto): chiedo gli ultimi 50 e filtro qui quelli nuovi */
+const r=await fetch(`https://api.spotify.com/v1/me/player/recently-played?limit=50&before=${Date.now()}`,{headers:{Authorization:'Bearer '+tok}});
+if(r.status===401||r.status===403){if(K.playsScope!==0){K.playsScope=0;saveKeys()}return}if(!r.ok){logErr('Ascolti: Spotify '+r.status);return}if(K.playsScope!==1){K.playsScope=1;saveKeys()}
 const j=await r.json();const add={...(P.add||{})},days=JSON.parse(JSON.stringify(P.days||{})),yr=JSON.parse(JSON.stringify(P.yr||{}));let mx=until,n=0;
 (j.items||[]).forEach(it=>{const t=it.track,ts=Date.parse(it.played_at);if(!t||!t.name||!(ts>until))return;const x={t:baseTitle(t.name),a:(t.artists||[])[0]?.name||''};const k=t100K(x);const o=add[k]||[x.t,x.a,(t.uri||'').split(':').pop(),0];o[3]++;const dy=new Date(ts).toLocaleDateString('sv-SE');if(!o[4]||dy>o[4])o[4]=dy;add[k]=o;(days[dy]=days[dy]||{})[k]=(days[dy][k]||0)+1;const y=dy.slice(0,4);(yr[y]=yr[y]||{})[k]=(yr[y][k]||0)+1;n++;if(ts>mx)mx=ts});
 const lim=new Date(Date.now()-130*DAY).toLocaleDateString('sv-SE');Object.keys(days).forEach(d=>{if(d<lim)delete days[d]});
