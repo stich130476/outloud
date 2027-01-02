@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.07';
+const VER='3.08';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1041,7 +1041,7 @@ let r=await fetch(B+'items',{method:'DELETE',headers:H,body});if(!r.ok)return st
 for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];const body=JSON.stringify({uris:[x.uri],position:x.pos});
 let r=await fetch(B+'items',{method:'POST',headers:H,body});if(!r.ok)return stop(r,'rimetti');T.rd=k+1;await nap(700)}
 T.state='done';T.doneAt=new Date().toISOString();await ghSaveFile('preferiti-pulizia.json',T);if(S.settings.favPl!==T.pl){S.settings.favPl=T.pl;save()}
-plMsg(`Preferiti · pulizia fatta: tolti ${T.before-T.after} tra live e doppioni, ora i brani sono ${T.after}`)}catch(e){await stop(null,e.message)}}
+plMsg(`Preferiti · pulizia fatta: tolti ${T.before-T.after} ${T.why?'('+T.why+')':'tra live e doppioni'}, ora i brani sono ${T.after}`)}catch(e){await stop(null,e.message)}}
 /* 2.86: anche se OutLoud! resta aperta in background, quando torni a guardarla conta i nuovi ascolti (al massimo una volta ogni 30 minuti) */
 let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{});favClean().catch(()=>{}).then(()=>favSync()).catch(()=>{})}});
 
@@ -1121,8 +1121,8 @@ if(route().v==='collezione'&&coltab==='pl'&&!document.querySelector('.sheet'))re
 /* 3.03: i soliti paletti anche su Preferiti, da soli: mai doppioni (resta la versione migliore: rimasterizzata, poi album normale, poi Deluxe,
    poi raccolta o singolo), niente live nuovi, e quando una tua playlist d'artista trova la versione rimasterizzata dello stesso disco la sostituisco.
    Sicurezza: se in un colpo solo toglierei più di 30 brani mi fermo e non tocco niente. */
-const favClean2=t=>norm(String(t||'').replace(/\s*[\(\[][^\)\]]*(remaster|explicit|clean|feat\.?|ft\.)[^\)\]]*[\)\]]/ig,'').replace(/\s+-\s+[^-]*remaster[^-]*$/i,'').replace(/\s+-\s+\d{4}\s*$/,'').replace(/\s*-\s*7\s*"?\s*$/,''));
-const favSc=x=>(PLRM.test(x.t+' '+x.al)?100:0)+(x.ty==='album'?40:x.ty==='single'?15:5)-(/deluxe|anniversary|special|expanded|collector|edition|bonus|platinum|super/i.test(x.al)?10:0)-(/clean/i.test(x.t)?30:0);
+const favClean2=t=>norm(String(t||'').replace(/\s*[\(\[][^\)\]]*\bmono\b[^\)\]]*[\)\]]/ig,'').replace(/\s+-\s+[^-]*\bmono\b[^-]*$/i,'').replace(/\s*[\(\[][^\)\]]*(remaster|explicit|clean|feat\.?|ft\.)[^\)\]]*[\)\]]/ig,'').replace(/\s+-\s+[^-]*remaster[^-]*$/i,'').replace(/\s+-\s+\d{4}\s*$/,'').replace(/\s*-\s*7\s*"?\s*$/,''));
+const favSc=x=>(PLRM.test(x.t+' '+x.al)?100:0)+(x.ty==='album'?40:x.ty==='single'?15:5)-(/deluxe|anniversary|special|expanded|collector|edition|bonus|platinum|super/i.test(x.al)?10:0)-(/clean/i.test(x.t)?30:0)-(/\bmono\b/i.test(x.t)?20:0);
 async function favRules(old,H){if(!FAV||!FAV.L||(await ghFile('preferiti-pulizia.json').catch(()=>null)||{}).state!=='done')return;K.favRule=Date.now();saveKeys();
 const L=FAV.L.filter(x=>/^spotify:track:/.test(x.u)),keep=new Set(S.settings.favKeep||[]),had=old?new Set(old.map(x=>x.u)):null,out=new Map(),why=[];
 L.forEach(x=>{if(had&&!had.has(x.u)&&!keep.has(x.u)&&favIsLive(x)){out.set(x.u,null);why.push(['live',x])}});
