@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.34';
+const VER='3.35';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2292,7 +2292,7 @@ const has=new Set(F.L.map(x=>favClean2(baseTitle(x.t))+'|'+norm(x.a.split(', ')[
 const N=fresh.filter(t=>t.u&&/^spotify:track:/.test(t.u)&&!t.alt&&!t.man&&!t.co&&['album','single','ep'].includes(t.ty)&&!seenK.has(t.k)&&!favIsLive({t:t.rn||t.t,al:t.al||''})&&!has.has(favClean2(baseTitle(t.rn||t.t))+'|'+norm((t.a||p.a).split(', ')[0])));
 if(!N.length)return;if(N.length>15){logErr(`Preferiti: ${N.length} brani nuovi di ${p.a} in un colpo, non li aggiungo per sicurezza`);plMsg(`Preferiti · ${N.length} brani nuovi di ${p.a} in un colpo solo: per sicurezza non li ho aggiunti. Da verificare con Claude`);return}
 const tok=await spToken();if(!tok)return;const r=await fetch(`https://api.spotify.com/v1/playlists/${id}/items`,{method:'POST',headers:{Authorization:'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({uris:N.map(t=>t.u)})});
-if(r.status===429){sp429(r);p.favRetry=N.map(t=>t.k);save();plMsg(`Preferiti · Spotify ha chiesto una pausa: i brani nuovi di ${p.a} li aggiungo alla prossima apertura`);return}if(!r.ok){p.favRetry=N.map(t=>t.k);save();throw new Error('Spotify '+r.status)}delete p.favRetry;const j=await r.json().catch(()=>({}));
+if(r.status===429){sp429(r);p.favRetry=N.map(t=>t.k);save();plMsg(`Preferiti · Spotify ha chiesto una pausa: i brani nuovi di ${p.a} li aggiungo al prossimo aggiornamento della sua playlist`);return}if(!r.ok){p.favRetry=N.map(t=>t.k);save();throw new Error('Spotify '+r.status)}delete p.favRetry;const j=await r.json().catch(()=>({}));
 p.favIn=[...seenK,...N.map(t=>t.k)];p.u=Date.now();save();
 FAV={...F,snap:j.snapshot_id||F.snap,L:F.L.concat(N.map(t=>({u:t.u,t:t.rn||t.t,a:t.a||p.a,al:t.al||'',ty:t.ty==='ep'?'single':t.ty,img:t.img||'',ad:new Date().toISOString()})))};try{await idb.set('fav',FAV)}catch(e){}
 plMsg(N.length===1?`Preferiti · nuovo brano di ${p.a}: «${N[0].t}»`:`Preferiti · ${N.length} nuovi brani di ${p.a}: ${N.slice(0,2).map(t=>'«'+t.t+'»').join(', ')}${N.length>2?' e altri '+(N.length-2):''}`)}
@@ -2315,7 +2315,7 @@ K.plDay=K.plDay||{};const last=Math.max(K.plDay[pid]||0,p.day||0);const lastD=ne
 const nuovo=((plDisco&&plDisco.a&&plDisco.a[p.aid])||[]).some(r=>(r[2]||'')>=lastD&&(r[2]||'')<=new Date().toISOString().slice(0,10));
 if(((p.rv||0)>=PLRV&&(Date.now()-last<20*3600e3||(!nuovo&&Date.now()-last<7*DAY)))||plRebuilt>=2)continue;plRebuilt++;K.plDay[pid]=Date.now();p.day=Date.now();p.rv=PLRV;saveKeys();save();
 try{const before=new Set((p.tr||[]).map(t=>t.k));await plBuild(pid);const fresh=(p.tr||[]).filter(t=>!before.has(t.k));await plSync(pid,()=>{},true);
-if(before.size)await favAddNew(p,fresh.concat((p.tr||[]).filter(t=>(p.favRetry||[]).includes(t.k)&&!fresh.includes(t)))).catch(e=>{logErr('Preferiti: '+e.message);plMsg(`Preferiti · non sono riuscito ad aggiungere i brani nuovi di ${p.a} (${e.message}): riprovo alla prossima apertura`)});
+if(before.size)await favAddNew(p,fresh.concat((p.tr||[]).filter(t=>(p.favRetry||[]).includes(t.k)&&!fresh.includes(t)))).catch(e=>{logErr('Preferiti: '+e.message);plMsg(`Preferiti · non sono riuscito ad aggiungere i brani nuovi di ${p.a} (${e.message}): riprovo al prossimo aggiornamento della sua playlist`)});
 if(p.rep)plMsg(plRepTxt(p));
 if(fresh.length)plMsg(fresh.length===1?`Nuovo brano di ${p.a} nella sua playlist: «${fresh[0].t}»`:`${fresh.length} nuovi brani di ${p.a} nella sua playlist`)}catch(e){}}}
 window.plNew=function(){const A=Object.entries(S.artists).sort((a,b)=>(b[1].prio?1:0)-(a[1].prio?1:0)||sortName(a[1].name).localeCompare(sortName(b[1].name)));
