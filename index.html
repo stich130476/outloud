@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.03';
+const VER='3.04';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1029,7 +1029,9 @@ out.push({...p,L})}
 if(await ghSaveFile('preferiti-analisi.json',{at:new Date().toISOString(),pls:mine.map(({id,n,own,tot})=>({id,n,own,tot})),fav:out})){K.favScanAt=Date.now();saveKeys()}}catch(e){if(e.message!=='429')logErr('Preferiti: '+e.message)}}
 /* 3.02: «Preferiti» – pulizia concordata (live e doppioni), eseguita una volta sola da preferiti-pulizia.json.
    Toglie per uri a blocchi di 100 con pause; i 7 brani che erano due volte identici vengono tolti e rimessi una volta nella loro posizione. */
-async function favClean(){if(!K.gh||!K.spRef||!K.spOk2||spBlocked())return;let T;try{T=await ghFile('preferiti-pulizia.json')}catch(e){return}
+async function favClean(){if(!K.gh)return;let T;try{T=await ghFile('preferiti-pulizia.json')}catch(e){return}
+if(T&&T.pl&&S.settings.favPl!==T.pl){S.settings.favPl=T.pl;save();if(route().v==='collezione'&&coltab==='pl'&&!document.querySelector('.sheet'))render()}
+if(!K.spRef){logErr('Preferiti: Spotify non collegato su questo dispositivo');return}if(spBlocked())return;
 if(!T||!T.pl||T.state==='done'||(T.state==='run'&&Date.now()-(T.runAt||0)<15*60e3))return;
 T.state='run';T.runAt=Date.now();if(!await ghSaveFile('preferiti-pulizia.json',T))return;
 const nap=ms=>new Promise(ok=>setTimeout(ok,ms));const stop=async(r,what)=>{if(r&&r.status===429)sp429(r);else logErr('Preferiti, pulizia: Spotify '+(r?r.status:'?')+' ('+what+')');T.state='todo';await ghSaveFile('preferiti-pulizia.json',T)};
@@ -1041,7 +1043,7 @@ let r=await fetch(B+'items',{method:'POST',headers:H,body});if(!r.ok&&r.status!=
 T.state='done';T.doneAt=new Date().toISOString();await ghSaveFile('preferiti-pulizia.json',T);if(S.settings.favPl!==T.pl){S.settings.favPl=T.pl;save()}
 plMsg(`Preferiti · pulizia fatta: tolti ${T.before-T.after} tra live e doppioni, ora i brani sono ${T.after}`)}catch(e){await stop(null,e.message)}}
 /* 2.86: anche se OutLoud! resta aperta in background, quando torni a guardarla conta i nuovi ascolti (al massimo una volta ogni 30 minuti) */
-let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{});favSync().catch(()=>{})}});
+let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{});favClean().catch(()=>{}).then(()=>favSync()).catch(()=>{})}});
 
 /* 2.87: altre playlist dai tuoi ascolti — Brani perduti, In ascesa, La colonna sonora di ogni anno */
 const SM={lost:{n:'Brani perduti',sp:'OutLoud · Brani perduti',d:'Brani che hai amato tanto e che non ascolti più da due anni.',lab:'Playlist · da ritrovare'},
@@ -2465,7 +2467,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();favCache().then(f=>{if(f&&route().v==='collezione'&&coltab==='pl')render()}).catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favClean().catch(()=>{}).then(()=>favSync(true)).catch(()=>{}),30000)},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favClean().catch(e=>logErr('Preferiti: '+e.message)).then(()=>favSync(true)).catch(()=>{}),12000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
