@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.24';
+const VER='3.25';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1199,10 +1199,12 @@ const jj=await r.json().catch(()=>({}));FAV={...FAV,L:[...FAV.L,{u:t.uri,t:t.nam
 btn.textContent='♥ In Preferiti';toast(`In Preferiti: «${t.name}» da ${t.album?.name||''}`+(live?' (è un live, l\'hai scelto tu: resta)':''),4000);if(live){S.settings.favKeep=[...new Set([...(S.settings.favKeep||[]),t.uri])];save()}}catch(e){btn.disabled=false;toast('Non riuscito: '+e.message)}};
 /* 3.20: «Altra playlist…»: scegli tu dove mettere quella versione. Nelle playlist d'artista di OutLoud! resta anche se va contro le regole (es. un live): la segno come «scelta tua» e l'aggiornamento automatico non la toglie */
 /* 3.21: ogni disco dell'elenco viene cercato su Spotify proprio con quel brano: il link apre la canzone dentro quell'album; se quell'edizione su Spotify non c'è (es. Amnesiac Collector's Edition del 2009, con i lati B) lo dico */
-async function asResolve(root,artist){if(!K.spRef||spBlocked())return;const rows=[...root.querySelectorAll('a.asdisc:not([data-done])')];if(!rows.length)return;const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok};const nap=ms=>new Promise(ok=>setTimeout(ok,ms));
+const asAll={};async function asResolve(root,artist){if(!K.spRef||spBlocked())return;const rows=[...root.querySelectorAll('a.asdisc:not([data-done])')];if(!rows.length)return;const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok};const nap=ms=>new Promise(ok=>setTimeout(ok,ms));
 for(const a of rows){if(a.dataset.done)continue;a.dataset.done=1;const song=a.dataset.song,alb=a.dataset.alb,live=!!a.dataset.live;const st=a.querySelector('.asst');
 try{const r=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=10&q='+encodeURIComponent(`track:"${song}" artist:"${artist}" album:"${alb}"`),{headers:H});if(r.status===429){sp429(r);return}if(!r.ok)continue;const j=await r.json();
-const ok=(j.tracks?.items||[]).filter(t=>(t.artists||[]).some(x=>norm(x.name)===norm(artist))&&norm(t.name).startsWith(norm(song))&&norm(t.album?.name||'').startsWith(norm(alb).slice(0,8)));const rs=t=>{const nm=t.name+' '+(t.album?.name||'');return (/remaster/i.test(nm)?100:0)-(/deluxe|anniversary|collector|edition|expanded|special|super/i.test(nm)?10:0)-(/\bmono\b/i.test(nm)?20:0)};const cand=ok.filter(t=>live===favIsLive({t:t.name,al:t.album?.name||''}));const t=(cand.length?cand:ok).sort((x,y)=>rs(y)-rs(x))[0];
+const fit=t=>(t.artists||[]).some(x=>norm(x.name)===norm(artist))&&norm(t.name).startsWith(norm(song))&&norm(t.album?.name||'').startsWith(norm(alb).slice(0,8));let ok=(j.tracks?.items||[]).filter(fit);
+/* 3.25: se col filtro sull'album Spotify non trova niente (titoli scritti diversi, es. «Com Lag: 2plus2isfive» / «COM LAG (2plus2isfive)»), riprova senza filtro e confronta i nomi dei dischi */
+if(!ok.length){const ck=norm(song)+'|'+(live?'l':'s');if(!asAll[ck]){await nap(300);const r2=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=50&q='+encodeURIComponent(`track:"${song}" artist:"${artist}"`),{headers:H});if(r2.status===429){sp429(r2);return}asAll[ck]=r2.ok?((await r2.json()).tracks?.items||[]):[]}ok=asAll[ck].filter(fit)}const rs=t=>{const nm=t.name+' '+(t.album?.name||'');return (/remaster/i.test(nm)?100:0)-(/deluxe|anniversary|collector|edition|expanded|special|super/i.test(nm)?10:0)-(/\bmono\b/i.test(nm)?20:0)};const cand=ok.filter(t=>live===favIsLive({t:t.name,al:t.album?.name||''}));const t=(cand.length?cand:ok).sort((x,y)=>rs(y)-rs(x))[0];
 if(t){a.href=t.external_urls?.spotify||('https://open.spotify.com/track/'+t.id);if(st)st.textContent='▶ su Spotify';a.title='Apre «'+t.name+'» in «'+(t.album?.name||'')+'»';a.dataset.uri=t.uri;a.dataset.sn=t.name;a.dataset.sa=t.album?.name||'';a.dataset.sat=t.album?.album_type||'';asBest(a.closest('.assec'))}
 else{a.style.opacity='.55';if(st){st.style.color='var(--mu)';st.textContent='· questa edizione non è su Spotify'}}}catch(e){}await nap(350)}}
 /* 3.22: la versione migliore di ogni sezione, con le solite regole: rimasterizzata, poi album originale, poi Deluxe/edizioni speciali, poi singolo, raccolte per ultime; solo tra quelle che su Spotify ci sono */
