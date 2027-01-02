@@ -26,7 +26,7 @@ body.day:before{background:radial-gradient(ellipse 90% 100% at 50% -40%,rgba(214
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
 input,textarea,select{font:inherit;font-size:16px;color:var(--tx);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;width:100%;outline:none}
-input:focus,textarea:focus{border-color:var(--gold)}.sbox:focus-within input[data-ce]{border-color:var(--gold)}.asdisc{color:inherit;text-decoration:none}.asdisc:hover{text-decoration:underline}.cein{position:absolute;inset:0;display:flex;align-items:center;white-space:nowrap;overflow:hidden;outline:none;color:var(--tx);background:transparent;cursor:text;-webkit-user-select:text;user-select:text}.cein br{display:none}input[data-ce]{color:transparent;caret-color:transparent}
+input:focus,textarea:focus{border-color:var(--gold)}.sbox:focus-within input[data-ce]{border-color:var(--gold)}.asdisc{color:inherit;text-decoration:none}.asdisc:hover{text-decoration:underline}.cein{position:absolute;inset:0;display:block;padding-top:0;padding-bottom:0;white-space:nowrap;overflow:hidden;outline:none;color:var(--tx);background:transparent;cursor:text;-webkit-user-select:text;user-select:text}.cein br{display:none}input[data-ce]{color:transparent;caret-color:transparent}
 h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;letter-spacing:-.01em}
 #app{max-width:1100px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 110px)}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.18';
+const VER='3.19';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2534,6 +2534,8 @@ const d=document.createElement('div');d.className='cein';try{d.contentEditable='
 d.setAttribute('role','searchbox');d.setAttribute('aria-label',i.placeholder||'Cerca');d.spellcheck=false;d.setAttribute('autocorrect','off');d.setAttribute('autocapitalize','off');d.setAttribute('enterkeyhint','search');d.setAttribute('inputmode','search');
 const cs=getComputedStyle(i);d.style.paddingLeft=cs.paddingLeft;d.style.paddingRight='40px';d.style.fontSize=cs.fontSize;d.style.borderRadius=cs.borderRadius;
 i.readOnly=true;i.tabIndex=-1;i.setAttribute('aria-hidden','true');i.insertAdjacentElement('afterend',d);
+/* 3.19: cursore centrato: la riga della casella alta quanto il campo (con display:flex il cursore di una casella vuota finiva in alto) */
+const fitH=()=>{const h=i.offsetHeight;if(h){d.style.lineHeight=h+'px';d.style.height=h+'px';d.style.top=i.offsetTop+'px';d.style.bottom='auto'}};fitH();requestAnimationFrame(fitH);d.addEventListener('focus',fitH);d.addEventListener('pointerdown',fitH);
 Object.defineProperty(i,'value',{configurable:true,get(){return VDESC.get.call(i)},set(v){VDESC.set.call(i,v);if(d.textContent!==String(v))d.textContent=v}});
 if(VDESC.get.call(i))d.textContent=VDESC.get.call(i);
 d.addEventListener('input',()=>{const t=d.textContent.replace(/\n/g,' ');VDESC.set.call(i,t);i.dispatchEvent(new Event('input',{bubbles:true}))});
