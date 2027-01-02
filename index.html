@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.01';
+const VER='3.02';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1027,6 +1027,19 @@ for(const p of C){const L=[];for(const ep of['items','tracks']){let v=`https://a
 while(v&&k<60){const j=await get(v);if(!j)break;ok=true;(j.items||[]).forEach((x,i)=>{const t=x.item||x.track;L.push(t?[t.uri||'',t.name||'',(t.artists||[]).map(a=>a.name).join(', '),(t.album||{}).name||'',(t.album||{}).release_date||'',(t.album||{}).album_type||'',x.added_at||'',t.duration_ms||0,t.is_local?1:0]:null)});v=j.next;k++;await nap(450)}if(ok)break}
 out.push({...p,L})}
 if(await ghSaveFile('preferiti-analisi.json',{at:new Date().toISOString(),pls:mine.map(({id,n,own,tot})=>({id,n,own,tot})),fav:out})){K.favScanAt=Date.now();saveKeys()}}catch(e){if(e.message!=='429')logErr('Preferiti: '+e.message)}}
+/* 3.02: «Preferiti» – pulizia concordata (live e doppioni), eseguita una volta sola da preferiti-pulizia.json.
+   Toglie per uri a blocchi di 100 con pause; i 7 brani che erano due volte identici vengono tolti e rimessi una volta nella loro posizione. */
+async function favClean(){if(!K.gh||!K.spRef||!K.spOk2||spBlocked())return;let T;try{T=await ghFile('preferiti-pulizia.json')}catch(e){return}
+if(!T||!T.pl||T.state==='done'||(T.state==='run'&&Date.now()-(T.runAt||0)<15*60e3))return;
+T.state='run';T.runAt=Date.now();if(!await ghSaveFile('preferiti-pulizia.json',T))return;
+const nap=ms=>new Promise(ok=>setTimeout(ok,ms));const stop=async(r,what)=>{if(r&&r.status===429)sp429(r);else logErr('Preferiti, pulizia: Spotify '+(r?r.status:'?')+' ('+what+')');T.state='todo';await ghSaveFile('preferiti-pulizia.json',T)};
+try{const tok=await spToken();if(!tok)return stop(null,'token');const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const B=`https://api.spotify.com/v1/playlists/${T.pl}/`;
+for(let i=T.del||0;i<T.remove.length;i+=100){const U=T.remove.slice(i,i+100);const body=JSON.stringify({items:U.map(uri=>({uri})),tracks:U.map(uri=>({uri}))});
+let r=await fetch(B+'items',{method:'DELETE',headers:H,body});if(!r.ok&&r.status!==429)r=await fetch(B+'tracks',{method:'DELETE',headers:H,body});if(!r.ok)return stop(r,'togli');T.del=i+U.length;await nap(900)}
+for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];const body=JSON.stringify({uris:[x.uri],position:x.pos});
+let r=await fetch(B+'items',{method:'POST',headers:H,body});if(!r.ok&&r.status!==429)r=await fetch(B+'tracks',{method:'POST',headers:H,body});if(!r.ok)return stop(r,'rimetti');T.rd=k+1;await nap(700)}
+T.state='done';T.doneAt=new Date().toISOString();await ghSaveFile('preferiti-pulizia.json',T);if(S.settings.favPl!==T.pl){S.settings.favPl=T.pl;save()}
+plMsg(`Preferiti · pulizia fatta: tolti ${T.before-T.after} tra live e doppioni, ora i brani sono ${T.after}`)}catch(e){await stop(null,e.message)}}
 /* 2.86: anche se OutLoud! resta aperta in background, quando torni a guardarla conta i nuovi ascolti (al massimo una volta ogni 30 minuti) */
 let plLastPoll=Date.now();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-plLastPoll>30*60e3){plLastPoll=Date.now();playsPoll().catch(()=>{})}});
 
@@ -2392,7 +2405,7 @@ if(e.key==='/'||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')){e.preventDe
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favScan().catch(()=>{}),25000)},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favClean().catch(()=>{}),30000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
