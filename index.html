@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.26';
+const VER='3.27';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1038,7 +1038,7 @@ const nap=ms=>new Promise(ok=>setTimeout(ok,ms));const stop=async(r,what)=>{let 
 try{const tok=await spToken();if(!tok)return stop(null,'token');const H={Authorization:'Bearer '+tok,'Content-Type':'application/json'};const B=`https://api.spotify.com/v1/playlists/${T.pl}/`;
 for(let i=T.del||0;i<T.remove.length;i+=100){const U=T.remove.slice(i,i+100);const body=JSON.stringify({items:U.map(uri=>({uri}))});
 let r=await fetch(B+'items',{method:'DELETE',headers:H,body});if(!r.ok)return stop(r,'togli');T.del=i+U.length;await nap(900)}
-if(T.keep){S.settings.favKeep=[...new Set([...(S.settings.favKeep||[]),...T.keep])];save()}if(T.force)Object.entries(T.force).forEach(([pid,U])=>{const p=(S.pls||{})[pid];if(p){p.force=[...new Set([...(p.force||[]),...U])];p.rv=0;p.u=Date.now();save()}});
+if(T.keep){S.settings.favKeep=[...new Set([...(S.settings.favKeep||[]),...T.keep])];save()}if(T.force)Object.entries(T.force).forEach(([pid,U])=>{const p=(S.pls||{})[pid];if(p){p.force=[...new Set([...(p.force||[]),...U])];p.rv=0;p.day=0;K.plDay=K.plDay||{};K.plDay[pid]=0;saveKeys();p.u=Date.now();save();setTimeout(()=>plAuto().catch(()=>{}),4000)}});
 for(let k=T.rd||0;k<(T.readd||[]).length;k++){const x=T.readd[k];if(!x.uri&&x.q){const r0=await fetch('https://api.spotify.com/v1/search?type=track&market=IT&limit=20&q='+encodeURIComponent(`track:"${x.q.t}" artist:"${x.q.a}"`),{headers:H});if(r0.status===429)return stop(r0,'cerca');const it=r0.ok?((await r0.json()).tracks?.items||[]):[];const f=it.find(t=>norm(t.name)===norm(x.q.t)&&norm(t.album?.name||'')===norm(x.q.al))||it.find(t=>norm(t.name).startsWith(norm(x.q.t))&&norm(t.album?.name||'').startsWith(norm(x.q.al)));if(!f){logErr('Preferiti: non trovo su Spotify «'+x.q.t+'» da «'+x.q.al+'»');T.rd=k+1;continue}x.uri=f.uri;await nap(400)}
 if(((await favCache())||{L:[]}).L.some(y=>y.u===x.uri)){T.rd=k+1;continue}const body=JSON.stringify(x.pos==null?{uris:[x.uri]}:{uris:[x.uri],position:x.pos});
 let r=await fetch(B+'items',{method:'POST',headers:H,body});if(!r.ok)return stop(r,'rimetti');T.rd=k+1;await nap(700)}
