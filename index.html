@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.35';
+const VER='3.36';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1186,6 +1186,26 @@ if(L.length<10)return logErr('Scoperte: trovati su Spotify solo '+L.length+' bra
 const prev=T.L||[];S.smart={...(S.smart||{}),disc:{at:Date.now(),src:J.at,L,last:prev.length?{out:prev.map(x=>x.t),at:Date.now()}:null},u:Date.now()};save();
 if(!K.spOk2){K.spOk2=1;saveKeys()}try{await spListSync('disc','OutLoud · Scoperte','25 brani che non hai mai ascoltato, scelti da OutLoud! dai tuoi ascolti e dalle tue playlist. Si rinnova ogni 30 giorni.',L.map(x=>x.u))}catch(e){logErr('Scoperte: '+e.message)}
 plMsg(`Scoperte · ${L.length} brani nuovi per questo mese, da «${L[0].t}» di ${L[0].a}`);if(route().v==='collezione'&&coltab==='pl'&&!document.querySelector('.sheet'))render()}catch(e){logErr('Scoperte: '+e.message)}finally{discBusy=false}}
+/* 3.36: capisce da solo cosa fai con Scoperte su Spotify (ogni 2 ore al massimo).
+   - un brano dei 25 che togli dalla playlist su Spotify = bocciato, come con la × (non torna più, l'artista pesa meno);
+   - un brano che salvi (spunta verde, Brani che ti piacciono) o metti in Preferiti = tenuto: il suo artista diventa un seme forte per il prossimo giro;
+   - vale anche per i brani che aggiungi tu (Discover Weekly, Release Radar): se li salvi contano come tenuti; se li togli non li conto come bocciati.
+   Sicurezza: se mancano più di 15 brani in un colpo (playlist svuotata o sostituita) non boccio niente e te lo segnalo. */
+async function discWatch(){const pid=S.settings.sl_disc,D=(S.smart||{}).disc;if(!pid||!D||!D.L||!K.spRef||spBlocked())return;if(Date.now()-(K.discW||0)<2*3600e3)return;K.discW=Date.now();saveKeys();
+const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok};const P=[];let u=`https://api.spotify.com/v1/playlists/${pid}/items?limit=100`,n=0,ok=false;
+while(u&&n<3){const r=await fetch(u,{headers:H});if(r.status===429){sp429(r);return}if(!r.ok)return;ok=true;const j=await r.json();(j.items||[]).forEach(it=>{const t=it.item||it.track;if(t&&t.uri)P.push({u:t.uri,t:baseTitle(t.name)||t.name,a:(t.artists||[]).map(a=>a.name).join(', ')})});u=j.next;n++}
+if(!ok||!P.length)return;const inP=new Set(P.map(x=>x.u));const gone=D.L.filter(x=>!inP.has(x.u));
+if(gone.length>15){plMsg(`Scoperte · su Spotify mancano ${gone.length} brani in un colpo: per sicurezza non li considero bocciati. Da verificare con Claude`);return}
+/* salvati tra i brani che ti piacciono: prima l'indirizzo nuovo di Spotify, poi quello vecchio */
+const stay=P,sv=new Set();for(let i=0;i<stay.length;i+=40){const L=stay.slice(i,i+40);let r=await fetch('https://api.spotify.com/v1/me/library/contains?uris='+encodeURIComponent(L.map(x=>x.u).join(',')),{headers:H});
+if(!r.ok&&r.status!==429)r=await fetch('https://api.spotify.com/v1/me/tracks/contains?ids='+L.map(x=>x.u.split(':').pop()).join(','),{headers:H});if(r.status===429){sp429(r);break}if(!r.ok)break;const a=await r.json().catch(()=>[]);(Array.isArray(a)?a:[]).forEach((y,k)=>{if(y)sv.add(L[k].u)})}
+const F=new Set((((await favCache())||FAV||{}).L||[]).map(x=>favClean2(baseTitle(x.t))+'|'+norm(x.a.split(', ')[0])));
+const kept=P.filter(x=>sv.has(x.u)||F.has(favClean2(x.t)+'|'+norm(x.a.split(', ')[0])));
+const oldOk=D.ok||[],okK=new Set(oldOk.map(x=>x.u)),newOk=kept.filter(x=>!okK.has(x.u));
+if(!gone.length&&!newOk.length)return;
+S.smart={...(S.smart||{}),disc:{...D,L:D.L.filter(x=>inP.has(x.u)),no:[...(D.no||[]),...gone.map(x=>({t:x.t,a:x.a,sp:1}))].slice(-60),ok:[...oldOk,...newOk.map(x=>({t:x.t,a:x.a,u:x.u}))].slice(-60)},u:Date.now()};save();
+const f=a=>a.slice(0,3).map(x=>'«'+x.t+'» di '+x.a.split(', ')[0]).join(', ')+(a.length>3?' e altri '+(a.length-3):'');
+if(gone.length)plMsg(`Scoperte · ${gone.length===1?'bocciato':'bocciati '+gone.length}: ${f(gone)}. Non te li ripropongo`);if(newOk.length)plMsg(`Scoperte · ${newOk.length===1?'tenuto':'tenuti '+newOk.length}: ${f(newOk)}. Il prossimo giro terrà conto anche di questo`)}
 /* 3.10: i brani che aggiungi tu alla playlist su Spotify (per esempio da Discover Weekly o Release Radar) compaiono sotto, fino al rinnovo */
 async function discExtra(sh,L){const pid=S.settings.sl_disc;if(!pid||!K.spRef||spBlocked())return;try{const tok=await spToken();const H={Authorization:'Bearer '+tok};const mine=new Set(L.map(x=>x.u)),X=[];let u=`https://api.spotify.com/v1/playlists/${pid}/items?limit=100`,n=0;
 while(u&&n<3){const r=await fetch(u,{headers:H});if(r.status===429){sp429(r);return}if(!r.ok)return;const j=await r.json();(j.items||[]).forEach(it=>{const t=it.item||it.track;if(t&&t.uri&&!mine.has(t.uri)&&!X.some(y=>y.u===t.uri))X.push({u:t.uri,t:t.name,a:(t.artists||[]).map(a=>a.name).join(', '),img:(t.album?.images||[])[1]?.url||'',rd:t.album?.release_date||''})});u=j.next;n++}
@@ -2613,7 +2633,7 @@ const noFillAll=()=>{document.querySelectorAll('input[type=search],input:not([ty
 /* ---------- avvio ---------- */
 applyTheme();try{fixWrapped()}catch(e){}intro();render();favCache().then(f=>{if(f&&route().v==='collezione'&&coltab==='pl')render()}).catch(()=>{});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favClean().catch(e=>logErr('Preferiti: '+e.message)).then(()=>favSync(true)).catch(()=>{}).then(()=>discSync()).catch(()=>{}),12000)},1500)})();
+(async()=>{await spCallback();if(K.gh){try{await syncNow();introFill()}catch(e){introFill(e.message||'errore')}}setTimeout(async()=>{await initPrio();autoWrapped();await checkNews();checkGigs();wrSpotifyCheck();playsPoll().catch(()=>{}).then(()=>t100Update(!!(S.top100&&S.top100.src!=='h')&&!!ASC)).then(()=>smUpdate()).catch(e=>logErr('I miei 100: '+e.message));setTimeout(introPackBuild,4000);setTimeout(plAuto,9000);setTimeout(()=>favClean().catch(e=>logErr('Preferiti: '+e.message)).then(()=>favSync(true)).catch(()=>{}).then(()=>discSync()).catch(()=>{}).then(()=>discWatch()).catch(e=>logErr('Scoperte: '+e.message)),12000)},1500)})();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){(K.gh?syncNow().catch(()=>{}):Promise.resolve()).then(()=>autoWrapped());checkNews()}});
 </script>
 </body>
