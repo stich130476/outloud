@@ -683,7 +683,7 @@ body:not(.day) #intro .vig{background:linear-gradient(180deg,rgba(36,20,25,.2) 0
 <nav class="bn" id="nav"></nav>
 <script>
 'use strict';
-const VER='3.38';
+const VER='3.39';
 const OWNER_DEFAULT='stich130476';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1195,6 +1195,8 @@ async function discWatch(){const pid=S.settings.sl_disc,D=(S.smart||{}).disc;if(
 const tok=await spToken();if(!tok)return;const H={Authorization:'Bearer '+tok};const P=[];let u=`https://api.spotify.com/v1/playlists/${pid}/items?limit=100`,n=0,ok=false;
 while(u&&n<3){const r=await fetch(u,{headers:H});if(r.status===429){sp429(r);return}if(!r.ok)return;ok=true;const j=await r.json();(j.items||[]).forEach(it=>{const t=it.item||it.track;if(t&&t.uri)P.push({u:t.uri,t:baseTitle(t.name)||t.name,a:(t.artists||[]).map(a=>a.name).join(', ')})});u=j.next;n++}
 if(!ok||!P.length)return;const inP=new Set(P.map(x=>x.u)),mineU=new Set(D.L.map(x=>x.u));const gone=D.L.filter(x=>!inP.has(x.u)).concat((D.xs||[]).filter(x=>!inP.has(x.u)&&!mineU.has(x.u)));const noK=new Set((D.no||[]).map(x=>norm(baseTitle(x.t||''))+'|'+norm(String(x.a||'').split(', ')[0])));const xs=P.filter(x=>!mineU.has(x.u)&&!noK.has(norm(x.t)+'|'+norm(x.a.split(', ')[0])));
+/* 3.39: i brani che mi hai detto di bocciare (anche in chat con Claude) e che sono ancora nella playlist su Spotify li tolgo io */
+{const rm=P.filter(x=>noK.has(norm(x.t)+'|'+norm(x.a.split(', ')[0])));if(rm.length&&rm.length<=15){const r=await fetch(`https://api.spotify.com/v1/playlists/${pid}/items`,{method:'DELETE',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({items:rm.map(x=>({uri:x.u}))})});if(r.status===429){sp429(r);return}if(r.ok){rm.forEach(x=>inP.delete(x.u));plMsg(`Scoperte · tolti dalla playlist su Spotify: ${rm.slice(0,3).map(x=>'«'+x.t+'»').join(', ')}${rm.length>3?' e altri '+(rm.length-3):''}`)}}}
 if(gone.length>15){plMsg(`Scoperte · su Spotify mancano ${gone.length} brani in un colpo: per sicurezza non li considero bocciati. Da verificare con Claude`);return}
 /* salvati tra i brani che ti piacciono: prima l'indirizzo nuovo di Spotify, poi quello vecchio */
 const stay=P,sv=new Set();for(let i=0;i<stay.length;i+=40){const L=stay.slice(i,i+40);let r=await fetch('https://api.spotify.com/v1/me/library/contains?uris='+encodeURIComponent(L.map(x=>x.u).join(',')),{headers:H});
